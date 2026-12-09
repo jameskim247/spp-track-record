@@ -1,37 +1,43 @@
 # CurrentIQ | SPP Virtual Trading
 
-**Southwest Power Pool trading research for capital and execution partners.**
+**Systematic electricity-market trading research for capital and execution partners.**
 
-[December 8 investor overview](data/docs/spp-investor-overview.md) · [December 8 investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)
+CurrentIQ develops proprietary research and proposed daily portfolios for Southwest Power Pool (SPP) virtual trading. We are seeking a partner with qualified market access, execution capacity, collateral and an agreed risk mandate.
+
+**[Read the investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)** · **[Explore the detailed overview](data/docs/spp-investor-overview.md)**
+
+The results below reflect the latest published ledger; investor documents may cover an earlier reporting period.
 
 ## Latest published paper results
 
-January 1, 2023 through December 8, 2026. Hypothetical awards and modeled costs.
+January 1, 2023–December 8, 2026 · 1,436 priced days
 
-| Portfolio | Priced days | Modeled net P&L | Maximum drawdown |
-|---|---:|---:|---:|
-| Core | 1,436 | $5,201,105 | $318,210 |
+| Portfolio | Modeled P&L | Maximum modeled drawdown |
+| --- | ---: | ---: |
+| **Core** | **$5,201,105** | **$318,210** |
 
-The combined total contains 1,400 backtest days, 33 historical-replay days and 3 settled forward-paper days. These evidence cohorts remain distinct; the combined total is not a funded trading record. December 4–5, 2026 are outside the record and are not assigned zero P&L.
+### Annual results
 
-Core uses hypothetical 5–10 MW INC legs and 5 MW DEC legs. Net P&L uses published daily SPP settlement rates, the applicable administrative fee, and modeled execution impact. Missing uplift rates use flagged averages of up to 28 prior posted days where available. The forward paper record begins December 6, 2026. The reconciliation compares both calculations and tracks drawdown across the combined priced record. [Settlement reconciliation](data/core/reconciliation.csv)
+| Period | Modeled P&L |
+| --- | ---: |
+| 2023 | $827,298 |
+| 2024 | $1,443,185 |
+| 2025 | $1,384,433 |
+| 2026 through December 8 | $1,546,189 |
+| **Total** | **$5,201,105** |
 
-## Risk
+**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. P&L deducts modeled SPP market charges and execution impact, using posted rates where available and flagged estimates otherwise. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
-The risk report covers Winter Storm Elliott, the July–September 2023 drawdown, the July 2024 loss cluster, and sensitivity to execution costs. [Risk and stress tests](data/risk/stress.md)
+## Data and verification
 
-## Daily publications
+[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md) · [Record coverage](data/core/publication.json)
 
-[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv)
+Latest settled operating day **2026-12-08** · $3,171 modeled P&L. Pending results are excluded from the reported P&L.
 
-Latest operating day **2026-12-10** · pending settlement.
+Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage, calculations and evidence.
 
-Latest settled operating day **2026-12-08** · $3,171 modeled net P&L.
+## Explore a partnership
 
-The CSVs report priced paper results. The coverage file lists unresolved dates. Proof files distinguish retrospective receipts from forward paper settlements. Volume sums MW across hourly legs. No-order days have a zero reported fill rate. [Record coverage](data/core/publication.json)
+Begin with a technical review of how the portfolio fits your execution, settlement, credit and risk limits. An execution and capital assessment can then define a constrained forward evaluation.
 
-## Partnership and verification
-
-CurrentIQ welcomes technical review with partners that have SPP market access, collateral and an agreed risk mandate. Contact [James Kim, PhD · CurrentIQ LLC](mailto:james@currentiq.app).
-
-Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage and calculations.
+**James Kim, PhD · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)

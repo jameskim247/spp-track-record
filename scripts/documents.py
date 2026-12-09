@@ -8,7 +8,7 @@ overwrite the reviewed documents.
 """
 from datetime import date
 from decimal import Decimal
-from records import LIVE_START, SERIES, basis_for, performance, read_record
+from records import SERIES, performance, read_record
 from risk import money, risk_files
 from settlement import reconciliation
 
@@ -19,35 +19,20 @@ def generate(root):
     drawdown = money(abs(Decimal(stats['max_pnl_drawdown'])))
     end = date.fromisoformat(window[-1]['date'])
     end_label = f'{end:%B} {end.day}, {end.year}'
-    cohorts = {name: sum(basis_for(r['date']) == name for r in window)
-               for name in ('backtest', 'historical_replay', 'forward_paper')}
     risk = root/'data/risk'
     risk.mkdir(exist_ok=True)
     for filename, content in risk_files(data, root).items():
         (risk/filename).write_text(content,encoding='utf-8',newline='')
     (root/'data'/SERIES/'reconciliation.csv').write_text(reconciliation(root, data), encoding='utf-8', newline='')
-    links = ' · '.join(f'[{label}](data/{SERIES}/{name}.csv)'
-                       for label, name in (('Daily','daily'), ('Weekly','weekly'),
-                                           ('Monthly','monthly'), ('Annual','summary')))
-    forward = [r for r in data if r['date'] >= LIVE_START.isoformat()]
-    decision = (f"Latest operating day **{forward[-1]['date']}** · {forward[-1]['status'].replace('_', ' ')}."
-                if forward else 'Awaiting the first sealed decision.')
-    settled = next((r for r in reversed(forward) if r['status']=='settled'),None)
-    lines = ['# CurrentIQ | SPP Virtual Trading','','**Southwest Power Pool trading research for capital and execution partners.**','',
-             '[December 8 investor overview](data/docs/spp-investor-overview.md) · [December 8 investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)','','## Latest published paper results','',
-             f'January 1, 2023 through {end_label}. Hypothetical awards and modeled costs.','',
-             '| Portfolio | Priced days | Modeled net P&L | Maximum drawdown |','|---|---:|---:|---:|']
-    lines.append(f"| Core | {len(window):,} | {money(stats['total_pnl'])} | {drawdown} |")
-    lines.extend(['', f"The combined total contains {cohorts['backtest']:,} backtest days, "
-                  f"{cohorts['historical_replay']:,} historical-replay days and {cohorts['forward_paper']:,} "
-                  'settled forward-paper days. These evidence cohorts remain distinct; the combined total is not a funded trading record. '
-                  'December 4–5, 2026 are outside the record and are not assigned zero P&L.'])
-    lines.extend(['','Core uses hypothetical 5–10 MW INC legs and 5 MW DEC legs. Net P&L uses published daily SPP settlement rates, the applicable administrative fee, and modeled execution impact. Missing uplift rates use flagged averages of up to 28 prior posted days where available. The forward paper record begins December 6, 2026. The reconciliation compares both calculations and tracks drawdown across the combined priced record. [Settlement reconciliation](data/core/reconciliation.csv)','','## Risk','',
-                  'The risk report covers Winter Storm Elliott, the July–September 2023 drawdown, the July 2024 loss cluster, and sensitivity to execution costs. [Risk and stress tests](data/risk/stress.md)',
-                  '','## Daily publications','',links,'',decision])
-    if settled:
-        lines.extend(['', f"Latest settled operating day **{settled['date']}** · {money(settled['pnl'])} modeled net P&L."])
-    lines.extend(['','The CSVs report priced paper results. The coverage file lists unresolved dates. Proof files distinguish retrospective receipts from forward paper settlements. Volume sums MW across hourly legs. No-order days have a zero reported fill rate. [Record coverage](data/core/publication.json)','','## Partnership and verification','',
-                  'CurrentIQ welcomes technical review with partners that have SPP market access, collateral and an agreed risk mandate. Contact [James Kim, PhD · CurrentIQ LLC](mailto:james@currentiq.app).','',
-                  'Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage and calculations.',''])
-    (root/'README.md').write_text('\n'.join(lines),encoding='utf-8',newline='')
+    years = sorted({r['date'][:4] for r in window})
+    annual = []
+    for year in years:
+        values = performance([r for r in window if r['date'].startswith(year)])
+        period = f'{year} through {end:%B} {end.day}' if year == str(end.year) else year
+        annual.append(f"| {period} | {money(values['total_pnl'])} |")
+    template = "# CurrentIQ | SPP Virtual Trading\n\n**Systematic electricity-market trading research for capital and execution partners.**\n\nCurrentIQ develops proprietary research and proposed daily portfolios for Southwest Power Pool (SPP) virtual trading. We are seeking a partner with qualified market access, execution capacity, collateral and an agreed risk mandate.\n\n**[Read the investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)** · **[Explore the detailed overview](data/docs/spp-investor-overview.md)**\n\nThe results below reflect the latest published ledger; investor documents may cover an earlier reporting period.\n\n## Latest published paper results\n\nJanuary 1, 2023–{end_label} · {priced_days} priced days\n\n| Portfolio | Modeled P&L | Maximum modeled drawdown |\n| --- | ---: | ---: |\n| **Core** | **{total}** | **{drawdown}** |\n\n### Annual results\n\n| Period | Modeled P&L |\n| --- | ---: |\n{annual_rows}\n| **Total** | **{total}** |\n\n**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. P&L deducts modeled SPP market charges and execution impact, using posted rates where available and flagged estimates otherwise. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)\n\n## Data and verification\n\n[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md) · [Record coverage](data/core/publication.json)\n\nLatest settled operating day **{latest_date}** · {latest_pnl} modeled P&L. Pending results are excluded from the reported P&L.\n\nRun `python3 scripts/verify.py` to check published-file bindings, calendar coverage, calculations and evidence.\n\n## Explore a partnership\n\nBegin with a technical review of how the portfolio fits your execution, settlement, credit and risk limits. An execution and capital assessment can then define a constrained forward evaluation.\n\n**James Kim, PhD · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)\n"
+    content = template.format(end_label=end_label, priced_days=f'{len(window):,}',
+                              total=money(stats['total_pnl']), drawdown=drawdown,
+                              annual_rows='\n'.join(annual), latest_date=window[-1]['date'],
+                              latest_pnl=money(window[-1]['pnl']))
+    (root/'README.md').write_text(content, encoding='utf-8', newline='')
