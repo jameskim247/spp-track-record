@@ -3,8 +3,8 @@
 Run explicitly from the repository root: python scripts/investor_materials.py
 Requires matplotlib and reportlab. Routine paper publication does not call this
 builder. The reviewed overview is editorial source; its figures must be reviewed
-when selecting a new snapshot. Inputs come from the repository and are
-checked against pinned Git blob hashes; the dated snapshot tag supplies the inputs when
+when selecting a new source commit. Inputs come from the repository and are
+checked against pinned Git blob hashes; Git history supplies older inputs when
 the current ledger has advanced. The chart is rendered in a temporary directory
 and embedded in the PDF. No standalone assets or copied source files are written.
 """
@@ -27,12 +27,13 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'data/docs'
-SOURCE_TAG = 'paper-snapshot-2026-12-08'
+SOURCE_COMMIT = 'bbd15f1b929ed94cfe06d6da4f8b75fc25959e61'
+PREPARED_DATE = '2026-12-09'
 SOURCE_FILES = {
-    'data/core/daily.csv': '0ee8ea65cf2d1505a7cb9a5e0326c614c9193cb7',
-    'data/core/publication.json': 'ab89a624fe01e16cfc8ef54f238b3fd3bf017f3c',
-    'data/core/reconciliation.csv': '9d549c28b537ccdd25abc39bb397816ea6f7e13c',
-    'data/risk/stress.csv': 'ed6013cf3a794ecd0395d7cfb7982a81135f93bd',
+    'data/core/daily.csv': 'cebda357accd9c2f4b90216e75b22aed191b5336',
+    'data/core/publication.json': '7dc1a11b6fb6143050df67c78f080e01affd94cc',
+    'data/core/reconciliation.csv': 'a1e9438e5c653fa5de10bbbbd3a6b31b2e1abaaa',
+    'data/risk/stress.csv': '8a68da92ea7db753ea139707b0b4a911b851fcf6',
 }
 START = '2023-01-01'
 NAVY = '#173548'
@@ -70,11 +71,11 @@ def source_text(relative_path):
     data = path.read_bytes() if path.is_file() else b''
     if digest(data) != expected:
         try:
-            result = subprocess.run(['git', 'show', f'refs/tags/{SOURCE_TAG}:{relative_path}'],
+            result = subprocess.run(['git', 'show', f'{SOURCE_COMMIT}:{relative_path}'],
                                     cwd=ROOT, check=True, capture_output=True)
         except (OSError, subprocess.CalledProcessError) as error:
-            raise RuntimeError(f'Pinned input unavailable: {relative_path} at {SOURCE_TAG}. '
-                               'Fetch the snapshot tag or restore the matching input before rebuilding.') from error
+            raise RuntimeError(f'Pinned input unavailable: {relative_path} at {SOURCE_COMMIT}. '
+                               'Fetch that source commit or restore the matching input before rebuilding.') from error
         data = result.stdout
     if digest(data) != expected:
         raise ValueError(f'Source hash mismatch: {relative_path}')
@@ -128,10 +129,11 @@ def statistics(rows, rate=Decimal(0)):
 
 
 def load_inputs():
-    meta = dict(source_tag=SOURCE_TAG)
+    meta = dict(source_commit=SOURCE_COMMIT)
     all_rows = read_csv('data/core/daily.csv')
     rows = [r for r in all_rows if r['date'] >= START and r['status'] == 'settled']
     publication = json.loads(source_text('data/core/publication.json'))
+    assert publication['pnl_basis'] == 'after_modeled_spp_settlement_charges'
     risk = read_csv('data/risk/stress.csv')
     return meta, all_rows, rows, publication, risk
 
@@ -145,18 +147,17 @@ def build_exhibits(meta, rows, publication):
     for row, entry in zip(rows, reconciled):
         for key in ('pnl', 'gross_pnl', 'placed_mw', 'awarded_mw'):
             assert Decimal(row[key]) == Decimal(entry[key]), (row['date'], key)
-        residual = Decimal(entry['gross_pnl']) - Decimal(entry['market_charges']) - Decimal(entry['impact']) - Decimal(entry['pnl'])
+        residual = Decimal(entry['gross_pnl']) - Decimal(entry['market_charges']) - Decimal(entry['pnl'])
         assert abs(residual) <= Decimal('0.000002'), row['date']
     market_charges = add(reconciled, 'market_charges')
-    impact = add(reconciled, 'impact')
-    assert abs(gross - market_charges - impact - net) <= Decimal('0.000002')
+    assert abs(gross - market_charges - net) <= Decimal('0.000002')
     years = {}
     for year in sorted({r['date'][:4] for r in rows}):
         part = [r for r in rows if r['date'][:4] == year]
         costs = [reconciliation[r['date']] for r in part]
         years[year] = dict(days=len(part), gross=str(add(part, 'gross_pnl')),
                            deductions=str(add(part, 'gross_pnl') - add(part)), net=str(add(part)),
-                           market_charges=str(add(costs, 'market_charges')), impact=str(add(costs, 'impact')))
+                           transaction_fees=str(add(costs, 'market_charges')))
     cohorts = {}
     for name in ('backtest', 'historical_replay', 'forward_paper'):
         part = [r for r in rows if basis(r['date']) == name]
@@ -169,10 +170,10 @@ def build_exhibits(meta, rows, publication):
                         maximum=str(max(Decimal(r[key]) for r in rows)))
                for key in ('placed_mw', 'awarded_mw')}
     best = sorted(rows, key=lambda r: Decimal(r['pnl']), reverse=True)[:5]
-    metrics = dict(source_tag=meta['source_tag'], start=rows[0]['date'], end=rows[-1]['date'],
+    metrics = dict(source_commit=meta['source_commit'], start=rows[0]['date'], end=rows[-1]['date'],
                    priced_days=len(rows), calendar_days=(date.fromisoformat(rows[-1]['date']) - date.fromisoformat(START)).days + 1,
                    gross=str(gross), deductions=str(gross - net), net=str(net),
-                   market_charges=str(market_charges), impact=str(impact), **base,
+                   transaction_fees=str(market_charges), **base,
                    years=years, cohorts=cohorts, sensitivities=sensitivities, volumes=volumes,
                    top_five_pnl=str(add(best)), top_five_share=str(add(best) / net),
                    excluding_top_five=str(net - add(best)),
@@ -183,7 +184,7 @@ def build_exhibits(meta, rows, publication):
     last = max([rows[-1]['date']] + [r['date'] for r in publication['unresolved_days']])
     by_day = {r['date']: r for r in rows}
     pending = {r['date']: r for r in publication['unresolved_days']}
-    fields = ('date', 'evidence_basis', 'record_status', 'gross_pnl', 'market_charges', 'modeled_impact', 'rate_basis', 'modeled_deductions',
+    fields = ('date', 'evidence_basis', 'record_status', 'gross_pnl', 'transaction_fees', 'rate_basis', 'modeled_deductions',
               'pnl', 'placed_mw', 'awarded_mw', 'observed_cumulative_pnl', 'observed_drawdown',
               'pnl_plus_0_25', 'pnl_plus_0_50', 'pnl_plus_1_00', 'source_proof_id')
     series = []
@@ -198,8 +199,7 @@ def build_exhibits(meta, rows, publication):
             equity += Decimal(r['pnl'])
             peak = max(peak, equity)
             out.update(record_status='settled', gross_pnl=r['gross_pnl'], pnl=r['pnl'],
-                       market_charges=reconciliation[key]['market_charges'],
-                       modeled_impact=reconciliation[key]['impact'], rate_basis=reconciliation[key]['rate_basis'],
+                       transaction_fees=reconciliation[key]['market_charges'], rate_basis=reconciliation[key]['rate_basis'],
                        modeled_deductions=str(Decimal(r['gross_pnl']) - Decimal(r['pnl'])),
                        placed_mw=r['placed_mw'], awarded_mw=r['awarded_mw'],
                        observed_cumulative_pnl=str(equity), observed_drawdown=str(equity - peak),
@@ -232,12 +232,12 @@ def draw_chart(metrics, series, chart_path):
     draw = [float(r['observed_drawdown']) if r['observed_drawdown'] else float('nan') for r in series]
     styles = [('backtest', TEAL, 'Backtest to 31 Oct 2026'),
               ('historical_replay', AMBER, 'Historical replay, 1 Nov-3 Dec'),
-              ('forward_paper', BLUE, 'Forward paper, 6-7 Dec')]
+              ('forward_paper', BLUE, f"Forward paper, 6-{date.fromisoformat(metrics['end']).day} Dec")]
     for name, color, label in styles:
         yy = [v if r['evidence_basis'] == name else float('nan') for r, v in zip(series, eq)]
         ax.plot(dates, yy, color=color, lw=1.5, label=label, marker='o' if name == 'forward_paper' else None,
                 markersize=3, zorder=3)
-    ax.set_title('Cumulative P&L after modeled charges and impact', loc='left', fontsize=10, fontweight='bold', pad=22)
+    ax.set_title('Cumulative P&L after transaction fees', loc='left', fontsize=10, fontweight='bold', pad=22)
     ax.legend(loc='lower left', bbox_to_anchor=(0, 1.005), ncol=3, frameon=False, fontsize=7.1,
               handlelength=1.8, columnspacing=1.5, borderaxespad=0)
     ax.set_yticks([0, 2_000_000, 4_000_000, 6_000_000])
@@ -254,9 +254,9 @@ def draw_chart(metrics, series, chart_path):
     dd.annotate('Maximum: ' + money(metrics['max_drawdown']),
                 (date.fromisoformat(metrics['end']), -float(metrics['max_drawdown']) * .93), ha='right', color=RED, fontsize=7.5,
                 bbox=dict(facecolor='white', edgecolor='none', pad=1.0))
-    ticks = [date(2023, 1, 1), date(2024, 1, 1), date(2025, 1, 1), date(2026, 1, 1), date(2026, 12, 7)]
+    ticks = [date(2023, 1, 1), date(2024, 1, 1), date(2025, 1, 1), date(2026, 1, 1), date.fromisoformat(metrics['end'])]
     dd.set_xticks(ticks)
-    dd.set_xticklabels(['Jan 2023', 'Jan 2024', 'Jan 2025', 'Jan 2026', '7 Dec 2026'])
+    dd.set_xticklabels(['Jan 2023', 'Jan 2024', 'Jan 2025', 'Jan 2026', f"{short_date(metrics['end'])} {metrics['end'][:4]}"])
     for axis in (ax, dd):
         axis.grid(axis='y', color=GRID, linewidth=.5)
         axis.set_axisbelow(True)
@@ -272,7 +272,7 @@ def draw_chart(metrics, series, chart_path):
 
 
 class Brief:
-    def __init__(self, path):
+    def __init__(self, path, end):
         from matplotlib import font_manager
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
@@ -285,7 +285,8 @@ class Brief:
         self.c.setTitle('SPP Virtual Trading | CurrentIQ Investor Brief')
         self.c.setAuthor('CurrentIQ LLC')
         self.c.setCreator('CurrentIQ Research')
-        self.c.setSubject('Latest published paper record through December 7, 2026; prepared December 8, 2026')
+        self.c.setSubject(f'Published record through {end}; prepared {PREPARED_DATE}; transaction-fees-only baseline')
+        self.end = end
         self.page = 0
 
     def text(self, text, x, y, size=10, bold=False, color=NAVY, align='left'):
@@ -351,7 +352,8 @@ class Brief:
         self.c.setLineWidth(.5)
         self.c.line(48, 719, 564, 719)
         self.c.line(48, 41, 564, 41)
-        self.text('Prepared 8 Dec 2026  |  Priced records through 7 Dec 2026  |  Hypothetical research', 48, 29, 7.1, color=MUTED)
+        self.text(f'Prepared {short_date(PREPARED_DATE)} {PREPARED_DATE[:4]}  |  Priced records through '
+                  f'{short_date(self.end)} {self.end[:4]}  |  Hypothetical research', 48, 29, 7.1, color=MUTED)
         self.text(f'{self.page} / 3', 564, 29, 7.1, color=MUTED, align='right')
 
     def sources(self, html):
@@ -360,14 +362,14 @@ class Brief:
 
 def build_pdf(meta, rows, metrics, risk, chart_path):
     from reportlab.lib.utils import ImageReader
-    url = 'https://github.com/jameskim247/spp-track-record/blob/' + meta['source_tag'] + '/'
+    url = 'https://github.com/jameskim247/spp-track-record/blob/' + meta['source_commit'] + '/'
     ledger = url + 'data/core/daily.csv'
     coverage = url + 'data/core/publication.json'
     riskurl = url + 'data/risk/stress.md'
     reconciliation_url = url + 'data/core/reconciliation.csv'
     official = 'https://www.spp.org/documents/76798/2025_annual_state_of_the_market_report.pdf'
     join = 'https://www.spp.org/stakeholder-center/join-spp/'
-    overview = url + 'data/docs/spp-investor-overview.md'
+    overview = 'https://github.com/jameskim247/spp-track-record/blob/main/data/docs/spp-investor-overview.md'
     source = lambda label, link: f'<link href="{escape(link, {chr(34): "&quot;"})}" color="{TEAL}">{label}</link>'
     cases = {r['case_id']: r for r in risk}
     summer = cases['july-september-2023-drawdown']
@@ -375,7 +377,8 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     elliott = cases['elliott-2022']
     july_day = next(r for r in rows if r['date'] == july['worst_date'])
     unavailable = next(r for r in read_csv('data/core/reconciliation.csv') if r['date'] == '2024-08-10')
-    b = Brief(DOCS / 'currentiq-spp-investor-brief.pdf')
+    b = Brief(DOCS / 'currentiq-spp-investor-brief.pdf', metrics['end'])
+    end = date.fromisoformat(metrics['end'])
 
     b.new_page('Partnership overview')
     b.text('SYSTEMATIC DAY-AHEAD / REAL-TIME TRADING', 48, 696, 9, True, TEAL)
@@ -384,7 +387,7 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     b.paragraph('CurrentIQ seeks a partner to evaluate a systematic SPP virtual portfolio. Proprietary research '
                 'and daily portfolios would be combined with the partner\'s market access, execution, collateral and risk mandate.',
                 48, 622, size=10.2, leading=13.5)
-    cards = [(f"${number(Decimal(metrics['net']) / Decimal(1000000), 2)}m", 'Combined modeled P&amp;L<br/>through 7 December 2026'),
+    cards = [(f"${number(Decimal(metrics['net']) / Decimal(1000000), 2)}m", f'Combined modeled P&amp;L<br/>through {end.day} {end:%B %Y}'),
              (f"${number(Decimal(metrics['max_drawdown']) / Decimal(1000))}k", 'Maximum observed<br/>daily-close drawdown'),
              (f"{metrics['positive_complete_months']} of {metrics['complete_months']}", 'Positive complete months<br/>Jan 2023-Nov 2026')]
     for x, (value, label) in zip((48, 224, 400), cards):
@@ -392,17 +395,17 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
         b.text(value, x + 12, 536, 25, True)
         b.paragraph(label, x + 12, 526, width=140, size=8.4, leading=11, color=MUTED)
     b.box(48, 492, 516, 37)
-    b.paragraph('<b>Evidence basis:</b> 1 Jan 2023-7 Dec 2026; 1,435 priced days combining backtest, historical replay '
-                'and two forward paper dates.',
+    b.paragraph(f"<b>Evidence basis:</b> 1 Jan 2023-{short_date(metrics['end'])} {end.year}; {number(metrics['priced_days'])} priced days combining backtest, historical replay "
+                f"and {metrics['cohorts']['forward_paper']['days']} forward paper dates.",
                 60, 483, width=492, size=8.5, leading=11.3)
     b.c.drawImage(ImageReader(str(chart_path)), 48, 244, width=516, height=206, mask='auto')
     b.section('Results through the latest settled operating day', 229)
-    table = [['Period', 'Days', 'Modeled deductions', 'Modeled P&amp;L']]
+    table = [['Period', 'Days', 'Transaction fees', 'Modeled P&amp;L']]
     for year, entry in metrics['years'].items():
-        label = year if year != '2026' else '2026 through 7 Dec'
+        label = year if year != str(end.year) else f'{year} through {short_date(metrics["end"])}'
         table.append([label, number(entry['days']), money(entry['deductions']), '<b>' + money(entry['net']) + '</b>'])
     bottom = b.table(table, [177, 67, 136, 136], 217, size=8.8, right=(1, 2, 3), padding=5)
-    bottom = b.paragraph(f"Gross spread P&amp;L: <b>{money(metrics['gross'])}</b>; modeled deductions: <b>{money(metrics['deductions'])}</b>. "
+    bottom = b.paragraph(f"Gross spread P&amp;L: <b>{money(metrics['gross'])}</b>; transaction fees: <b>{money(metrics['transaction_fees'])}</b>. "
                 'Days count priced observations; December is partial. Combined totals span three evidence cohorts and do not measure returns on a verified capital base.',
                 48, bottom - 8, size=8.1, leading=10.6, color=MUTED)
     assert bottom >= 67, f'Page 1 body enters footer: {bottom}'
@@ -410,16 +413,16 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
               + ' / ' + source('full overview', overview) + ' | Dated snapshot')
 
     b.new_page('Risk and economics')
-    b.text('OBSERVED LOSSES, EXECUTION COSTS AND CAPITAL', 48, 696, 9, True, TEAL)
+    b.text('OBSERVED LOSSES, TRANSACTION FEES AND CAPITAL', 48, 696, 9, True, TEAL)
     b.text('Losses and economics to assess', 48, 666, 23, True)
     b.paragraph('INC offers sell day ahead and buy back in real time; DEC bids take the reverse position. '
-                'The daily record exposes both adverse energy spreads and losses after modeled costs.', 48, 646, size=9.7, leading=13)
+                'The daily record exposes both adverse energy spreads and losses after transaction fees.', 48, 646, size=9.7, leading=13)
     b.section('Observed losses in the portfolio', 607)
     losses = [
         ['Episode', 'Observed result and implication'],
         [f"<b>Summer 2023</b><br/>Peak: {short_date(summer['peak_date'])}<br/>Trough: {short_date(summer['trough_date'])}",
          f"<b>{money(abs(Decimal(summer['max_pnl_drawdown'])))} drawdown.</b> Gross spread P&amp;L was +{money(summer['gross_pnl'])} "
-         f"while modeled charges and impact were {money(Decimal(summer['gross_pnl']) - Decimal(summer['pnl']))}. "
+         f"while transaction fees were {money(Decimal(summer['gross_pnl']) - Decimal(summer['pnl']))}. "
          f"The prior peak was recovered on {short_date(summer['recovery_date'])}."],
         ['<b>July 2024</b><br/>Loss window: 6-10 July',
          f"<b>{money(july['pnl'])} over five days; {money(july['worst_day_pnl'])} on 9 July.</b> "
@@ -433,9 +436,9 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     b.section('One modeled result; three additional-cost scenarios', y)
     y -= 12
     b.box(48, y, 516, 62)
-    b.paragraph(f"<b>Gross {money(metrics['gross'], 2)} - market charges {money(metrics['market_charges'], 2)}<br/>"
-                f"- modeled impact {money(metrics['impact'], 2)} = net {money(metrics['net'], 2)}.</b><br/>"
-                f"Charges use area/direction make-whole rates, revenue neutrality and administration. {len(metrics['flagged_rate_dates'])} dates "
+    b.paragraph(f"<b>Gross {money(metrics['gross'], 2)} - transaction fees {money(metrics['transaction_fees'], 2)}<br/>"
+                f"= net {money(metrics['net'], 2)}.</b><br/>"
+                f"Fees include SPP administration, revenue-neutrality uplift and make-whole allocations. {len(metrics['flagged_rate_dates'])} dates "
                 'carry flagged uplift-rate estimates pending published components; see the reconciliation.',
                 59, y - 6, width=494, size=8.3, leading=11)
     costrows = [['Added cost / cleared leg-MWh', 'Modeled P&amp;L', 'Max. drawdown', 'Positive months']]
@@ -511,7 +514,7 @@ def main():
         chart_path = Path(workdir) / 'performance.png'
         draw_chart(metrics, series, chart_path)
         build_pdf(meta, rows, metrics, risk, chart_path)
-    print(f"Built self-contained 3-page brief from {meta['source_tag']}; "
+    print(f"Built self-contained 3-page brief from {meta['source_commit']}; "
           f"{len(rows):,} priced rows through {rows[-1]['date']}, net {money(metrics['net'])}.")
 
 
