@@ -66,8 +66,8 @@ def publication(rows):
     return {'cohorts': [dict(basis=basis, start_date=start, end_date=end)
                         for basis, start, end in COHORTS],
             'market_timezone': 'America/Chicago',
-            'pnl_basis': 'after_modeled_market_charges_and_impact',
-            'schema_version': 5,
+            'pnl_basis': 'after_modeled_spp_settlement_charges',
+            'schema_version': 6,
             'market_charge_basis': 'posted_daily_rates_with_flagged_proxies',
             'daily_scope': 'priced_paper_results',
             'zero_order_fill_rate': 0,

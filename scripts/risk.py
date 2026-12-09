@@ -28,7 +28,7 @@ FEATURED_CASES = (
              '2024-07-06', '2024-07-10', '2024-07-06'),
 )
 EXECUTION = ('scenario', 'date', 'placed_mw', 'awarded_mw', 'gross_pnl', 'market_charges',
-             'impact', 'pnl', 'source_proof_id')
+             'pnl', 'source_proof_id')
 RISK_SUMMARY = ('case_id', 'case_name', 'start_date', 'end_date', 'calendar_days',
                 'placed_mw', 'awarded_mw', 'gross_pnl', 'pnl', 'max_pnl_drawdown',
                 'worst_date', 'worst_day_pnl', 'peak_date', 'trough_date', 'recovery_date')
@@ -126,7 +126,7 @@ def execution_rows(root, rows):
         for label, scenario in read_settlement(root, row['date'])['execution'].items():
             yield dict(scenario=label, date=row['date'], placed_mw=row['placed_mw'],
                        source_proof_id=row['proof_id'],
-                       **{k: scenario[k] for k in ('awarded_mw', 'gross_pnl', 'market_charges', 'impact', 'pnl')})
+                       **{k: scenario[k] for k in ('awarded_mw', 'gross_pnl', 'market_charges', 'pnl')})
 
 
 def risk_files(rows, root):
@@ -148,7 +148,7 @@ def stress_report(rows, history, summaries, paths, executions):
     lines = [
         '# Risk and stress tests',
         '',
-        'The January 2022 through October 2026 backtest uses modeled price-taking awards, daily settlement rates where available, and assumed execution impact.',
+        'The January 2022 through October 2026 backtest uses modeled price-taking awards, and deducts the administrative fee, revenue-neutrality uplift, and make-whole allocations using posted rates where available.',
         '',
         '## Observed losses',
         '',
@@ -187,7 +187,7 @@ def stress_report(rows, history, summaries, paths, executions):
         '',
         '**July–September 2023.** '
         f"From the {summer_2023['peak_date']} peak through the {summer_2023['trough_date']} trough, gross spread P&L was {money(gross_2023)} "
-        f"and modeled charges and impact totaled {money(costs_2023)}. {recovery_2023}",
+        f"and modeled settlement charges totaled {money(costs_2023)}. {recovery_2023}",
         '',
         '**July 2024.** '
         f"The worst day, {worst_july['date']}, recorded gross spread P&L of {money(worst_july['gross_pnl'])}. "
