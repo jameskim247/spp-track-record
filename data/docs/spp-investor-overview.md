@@ -36,6 +36,10 @@ The published observations from January 2023 through **December 8, 2026** total 
 
 The five best days contribute **12.2%** of combined modeled net P&L. Removing them measures concentration, not independent validation. Complete months cover January 2023–November 2026; six lost money. July 2023 was worst at **−$95,736**. [1]
 
+### Annualized daily P&L Sharpe
+
+**3.934** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series. [1]
+
 ### Calendar-period results
 
 | Period | Priced days | Gross spread P&L | Transaction fees | Modeled net P&L |

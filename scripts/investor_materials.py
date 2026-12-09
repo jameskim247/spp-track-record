@@ -90,6 +90,19 @@ def add(rows, field='pnl'):
     return sum((Decimal(row[field]) for row in rows), Decimal(0))
 
 
+def common_window_sharpe(rows):
+    """Annualized daily dollar-P&L Sharpe for the fixed comparison window."""
+    start, end = '2024-01-01', '2026-11-30'
+    part = [r for r in rows if start <= r['date'] <= end and r['status'] == 'settled']
+    expected = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+    assert len(part) == expected and len({r['date'] for r in part}) == expected, 'Sharpe window coverage'
+    values = [Decimal(r['pnl']) for r in part]
+    mean = sum(values) / len(values)
+    sample_sd = (sum((value - mean) ** 2 for value in values) / (len(values) - 1)).sqrt()
+    return dict(start=start, end=end, observations=len(values),
+                value=str(mean / sample_sd * Decimal(365).sqrt()))
+
+
 def basis(ds):
     if ds <= '2026-10-31':
         return 'backtest'
@@ -174,6 +187,7 @@ def build_exhibits(meta, rows, publication):
                    priced_days=len(rows), calendar_days=(date.fromisoformat(rows[-1]['date']) - date.fromisoformat(START)).days + 1,
                    gross=str(gross), deductions=str(gross - net), net=str(net),
                    transaction_fees=str(market_charges), **base,
+                   common_sharpe=common_window_sharpe(rows),
                    years=years, cohorts=cohorts, sensitivities=sensitivities, volumes=volumes,
                    top_five_pnl=str(add(best)), top_five_share=str(add(best) / net),
                    excluding_top_five=str(net - add(best)),
@@ -387,13 +401,14 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     b.paragraph('CurrentIQ seeks a partner to evaluate a systematic SPP virtual portfolio. Proprietary research '
                 'and daily portfolios would be combined with the partner\'s market access, execution, collateral and risk mandate.',
                 48, 622, size=10.2, leading=13.5)
-    cards = [(f"${number(Decimal(metrics['net']) / Decimal(1000000), 2)}m", f'Combined modeled P&amp;L<br/>through {end.day} {end:%B %Y}'),
+    cards = [(f"${number(Decimal(metrics['net']) / Decimal(1000000), 2)}m", f'Modeled P&amp;L<br/>through {short_date(metrics["end"])} {end.year}'),
              (f"${number(Decimal(metrics['max_drawdown']) / Decimal(1000))}k", 'Maximum observed<br/>daily-close drawdown'),
-             (f"{metrics['positive_complete_months']} of {metrics['complete_months']}", 'Positive complete months<br/>Jan 2023-Nov 2026')]
-    for x, (value, label) in zip((48, 224, 400), cards):
-        b.box(x, 570, 164, 67)
-        b.text(value, x + 12, 536, 25, True)
-        b.paragraph(label, x + 12, 526, width=140, size=8.4, leading=11, color=MUTED)
+             (f"{metrics['positive_complete_months']} of {metrics['complete_months']}", 'Positive complete months<br/>Jan 2023-Nov 2026'),
+             (number(metrics['common_sharpe']['value'], 3), 'Annualized P&amp;L Sharpe<br/>Jan 2024-Nov 2026')]
+    for x, (value, label) in zip((48, 180, 312, 444), cards):
+        b.box(x, 570, 120, 67)
+        b.text(value, x + 10, 536, 22, True)
+        b.paragraph(label, x + 10, 526, width=100, size=7.6, leading=10, color=MUTED)
     b.box(48, 492, 516, 37)
     b.paragraph(f"<b>Evidence basis:</b> 1 Jan 2023-{short_date(metrics['end'])} {end.year}; {number(metrics['priced_days'])} priced days combining backtest, historical replay "
                 f"and {metrics['cohorts']['forward_paper']['days']} forward paper dates.",
@@ -501,6 +516,11 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     bottom = b.paragraph('PhD, applied economics, Purdue; research at Lawrence Berkeley National Laboratory; '
                 'virtual and FTR trading experience at Tenaska Power Services. Team information supplied by CurrentIQ.',
                 48, top - 63, size=8.1, leading=11, color=MUTED)
+    bottom = b.paragraph(f"<b>Sharpe calculation:</b> {number(metrics['common_sharpe']['value'], 3)} for 1 Jan 2024-30 Nov 2026 "
+                f"({number(metrics['common_sharpe']['observations'])} daily observations). Mean modeled daily dollar P&amp;L "
+                'divided by its sample standard deviation, multiplied by sqrt(365), with a zero benchmark. '
+                'The calculation uses the transaction-fees-only P&amp;L series.',
+                48, bottom - 19, size=8.1, leading=11, color=MUTED)
     assert bottom >= 67, f'Page 3 body enters footer: {bottom}'
     b.sources('Sources: ' + source('SPP participation', join)
               + ' / ' + source('methodology and team sources', overview))
