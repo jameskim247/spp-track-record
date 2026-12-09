@@ -24,7 +24,7 @@ The risk report covers Winter Storm Elliott, the July–September 2023 drawdown,
 
 [Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv)
 
-Latest operating day **2026-12-09** · pending settlement.
+Latest operating day **2026-12-10** · pending settlement.
 
 Latest settled operating day **2026-12-07** · $1,841 modeled net P&L.
 
