@@ -6,7 +6,7 @@ CurrentIQ develops proprietary research and proposed daily portfolios for Southw
 
 **[Read the investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)** · **[Explore the detailed overview](data/docs/spp-investor-overview.md)**
 
-The results below reflect the latest published ledger; investor documents may cover an earlier reporting period.
+The results below use the current cost policy. The dated investor documents use the earlier policy, which included a modeled execution-impact deduction.
 
 ## Latest published paper results
 
@@ -26,7 +26,7 @@ January 1, 2023–December 8, 2026 · 1,436 priced days
 | 2026 through December 8 | $1,685,152 |
 | **Total** | **$5,825,049** |
 
-**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
+**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
 ## Data and verification
 
