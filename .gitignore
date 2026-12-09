@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+
+# Investor build intermediates and copied source archives are not published.
+/data/docs/assets/
