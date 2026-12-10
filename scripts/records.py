@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import statistics
 from collections import defaultdict
 from datetime import date, timedelta
@@ -118,11 +119,33 @@ def daily_rows(inputs):
         yield proved(row)
 
 
+def private_state():
+    path = os.environ.get('SPP_PUBLICATION_STATE')
+    return Path(path) if path else None
+
+
+def public_unresolved(root, priced):
+    settled = {r['date'] for r in priced}
+    committed = {p.stem for p in (root/'proof/core/commitments').glob('*.json')}
+    last = date.fromisoformat(max(settled | committed))
+    day = LIVE_START
+    while day <= last:
+        ds = day.isoformat()
+        if ds not in settled:
+            # A dated commitment establishes pending status. Without one the
+            # public evidence cannot distinguish a missed from an unverified bid.
+            status = 'pending_settlement' if ds in committed else 'unknown_decision'
+            yield dict(date=ds, status=status, placed_mw='')
+        day += timedelta(days=1)
+
+
 def read_record(root):
     dest = root/'data'/SERIES
     rows = read(dest/'daily.csv')
-    metadata = json.loads((dest/'publication.json').read_bytes())
-    for item in metadata.get('unresolved_days', []):
+    state = private_state()
+    unresolved = (json.loads(state.read_bytes())['unresolved_days']
+                  if state is not None else public_unresolved(root, rows))
+    for item in unresolved:
         row = dict.fromkeys(DAILY, '')
         row.update(item, signal_date=(date.fromisoformat(item['date']) - timedelta(days=1)).isoformat())
         rows.append(proved({key:row[key] for key in DAILY if key != 'proof_id'}))
@@ -201,5 +224,9 @@ def write_tables(root, rows):
     for interval, fields in (('weekly', PERIOD), ('monthly', PERIOD), ('summary', SUMMARY)):
         (dest/(interval+'.csv')).write_text(csv_text(fields, aggregates(report_rows, interval)),
                                            encoding='utf-8', newline='')
-    (dest/'publication.json').write_bytes(json_bytes(publication(rows)) + b'\n')
+    state = private_state()
+    if state is not None:
+        staging = state.with_suffix('.tmp')
+        staging.write_bytes(json_bytes(publication(rows)) + b'\n')
+        staging.replace(state)
     (dest/'annual.csv').unlink(missing_ok=True)

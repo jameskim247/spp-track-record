@@ -6,7 +6,7 @@ CurrentIQ develops proprietary research and proposed daily portfolios for Southw
 
 **[Read the investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)** · **[Explore the detailed overview](data/docs/spp-investor-overview.md)**
 
-The results below use the current cost policy. The dated investor documents use the earlier policy, which included a modeled execution-impact deduction.
+The investor brief and the daily ledger both report P&L after modeled SPP transaction fees. The brief covers the period through its stated cutoff. The ledger adds each newly settled day. Additional execution costs appear in the sensitivity analysis.
 
 ## Latest published paper results
 
@@ -15,6 +15,10 @@ January 1, 2023–December 9, 2026 · 1,437 priced days
 | Portfolio | Modeled P&L | Maximum modeled drawdown |
 | --- | ---: | ---: |
 | **Core** | **$5,820,068** | **$305,406** |
+
+### Annualized daily P&L Sharpe
+
+**3.934** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
 
 ### Annual results
 
@@ -26,11 +30,11 @@ January 1, 2023–December 9, 2026 · 1,437 priced days
 | 2026 through December 9 | $1,680,170 |
 | **Total** | **$5,820,068** |
 
-**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
+**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
 ## Data and verification
 
-[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md) · [Record coverage](data/core/publication.json)
+[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md)
 
 Latest settled operating day **2026-12-09** · −$4,982 modeled P&L. Pending results are excluded from the reported P&L.
 

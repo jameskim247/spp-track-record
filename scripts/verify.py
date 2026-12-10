@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from records import (DAILY, DAILY_VALUES, LIVE_START, PERIOD, ROOT, SERIES, STATUSES,
                      SUMMARY, aggregates, basis_for, csv_text, daily_rows, fill_rate,
-                     json_bytes, publication, read, read_record, sha256)
+                     json_bytes, private_state, proved, publication, read, read_record, sha256)
 from risk import risk_files
 from settlement import EXECUTION_SCENARIOS, reconciliation, verify_financials
 
@@ -143,7 +143,8 @@ def validate(root, rows):
             require(day == previous + timedelta(days=1)
                     or (previous == date(2026, 12, 3) and day == LIVE_START), ds+' calendar gap')
         previous = day
-        require(status in STATUSES and (basis == 'forward_paper' or status == 'settled'), ds+' status')
+        public_unknown = status == 'unknown_decision' and private_state() is None
+        require((status in STATUSES or public_unknown) and (basis == 'forward_paper' or status == 'settled'), ds+' status')
         for field in DAILY_VALUES:
             require(row[field] == '' or Decimal(row[field]).is_finite(), ds+' '+field)
         placed, awarded = row['placed_mw'], row['awarded_mw']
@@ -170,11 +171,28 @@ def verify(root=ROOT):
     validate(root, rows)
     report_rows = [r for r in rows if r['date'] <= priced[-1]['date']]
     for interval, fields in (('weekly', PERIOD), ('monthly', PERIOD), ('summary', SUMMARY)):
-        require((dest/(interval+'.csv')).read_text(encoding='utf-8')
-                == csv_text(fields, aggregates(report_rows, interval)), interval)
+        path = dest/(interval+'.csv')
+        expected = list(aggregates(report_rows, interval))
+        if any(r['status'] == 'unknown_decision' for r in report_rows):
+            actual = read(path)
+            require(len(actual) == len(expected), interval+' length')
+            for i, (target, item) in enumerate(zip(expected, actual)):
+                start = target.get('period_start', target.get('start_date'))
+                end = target.get('period_end', target.get('end_date'))
+                unknown = sum(r['status'] == 'unknown_decision' and start <= r['date'] <= end
+                              for r in report_rows)
+                if unknown:
+                    counts = [int(item[key]) for key in ('missing_days', 'unverified_days')]
+                    require(min(counts) >= 0 and sum(counts) == unknown, interval+' unresolved counts')
+                    values = {k: v for k, v in target.items() if k != 'proof_id'}
+                    values.update(missing_days=counts[0], unverified_days=counts[1])
+                    expected[i] = proved(values)
+        require(path.read_text(encoding='utf-8') == csv_text(fields, expected), interval)
     require({p.name for p in dest.iterdir()} ==
-            {'daily.csv', 'weekly.csv', 'monthly.csv', 'summary.csv', 'publication.json', 'reconciliation.csv'}, 'Core file set')
-    require((dest/'publication.json').read_bytes() == json_bytes(publication(rows))+b'\n', 'publication metadata')
+            {'daily.csv', 'weekly.csv', 'monthly.csv', 'summary.csv', 'reconciliation.csv'}, 'Core file set')
+    state = private_state()
+    if state is not None:
+        require(state.read_bytes() == json_bytes(publication(rows))+b'\n', 'private publication metadata')
     risk = root/'data/risk'
     require((dest/'reconciliation.csv').read_text(encoding='utf-8') == reconciliation(root, rows), 'settlement reconciliation')
     for filename, content in risk_files(rows, root).items():
