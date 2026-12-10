@@ -3,3 +3,6 @@ __pycache__/
 
 # Investor build intermediates and copied source archives are not published.
 /data/docs/assets/
+
+# Internal metadata: never stage or publish these files; keep them in private source storage.
+/data/core/publication.json
