@@ -89,9 +89,25 @@ def verify_adjustment(day, row, adjustment):
         require(HASH.fullmatch(market['source_sha256']), day+' market availability source')
     require(bool(market['unavailable_areas']) == (market['status'] == 'unavailable'), day+' area eligibility')
     refreshed = adjustment['refreshed_price_source_sha256']
+    loc = adjustment.get('location_eligibility')
+    if loc:
+        require(HASH.fullmatch(loc['model_sha256']) and int(loc['excluded_orders']) > 0, day+' location evidence')
+        require(loc['treatment'] == ('sealed_model' if day >= '2026-12-12' else 'dated_nonbid'), day+' location treatment')
+        before, removed = loc['before'], loc['excluded']
+        for part in (before, removed):
+            verify_financials(part, rates)
+        require(0 <= Decimal(removed['awarded_mw']) <= Decimal(loc['excluded_submitted_mwh']) <= Decimal(row['placed_mw']), day+' excluded quantities')
+        for key in ('awarded_mw','gross_pnl','market_charges','pnl'):
+            require(abs(Decimal(before[key])-Decimal(removed[key])-Decimal(revised[key])) <= Decimal('.005'), day+' eligibility reconciliation '+key)
+        for key in before['awards']:
+            require(Decimal(before['awards'][key])-Decimal(removed['awards'][key]) == Decimal(revised['awards'][key]),day+' excluded area and side')
+        if not refreshed and not market['unavailable_areas']:
+            basis = revised if loc['treatment'] == 'sealed_model' else before
+            require(abs(Decimal(basis['gross_pnl'])-Decimal(previous['gross_pnl'])) <= Decimal('.05')
+                    and Decimal(basis['awarded_mw']) == Decimal(previous['awarded_mw']), day+' archived awards')
     if refreshed:
         require(basis_for(day) == 'historical_replay' and HASH.fullmatch(refreshed), day+' revised price evidence')
-    elif not market['unavailable_areas']:
+    elif not loc and not market['unavailable_areas']:
         require(previous['gross_pnl'] == revised['gross_pnl'], day+' undocumented gross revision')
     if day >= '2026-04-01' and Decimal(revised['awarded_mw']):
         require(HASH.fullmatch(adjustment['geography_sha256'] or ''), day+' BAA source')

@@ -14,21 +14,21 @@ January 1, 2023–December 10, 2026 · 1,438 priced days
 
 | Portfolio | Modeled P&L | Maximum modeled drawdown |
 | --- | ---: | ---: |
-| **Core** | **$5,830,246** | **$305,406** |
+| **Core** | **$5,832,891** | **$305,406** |
 
 ### Annualized daily P&L Sharpe
 
-**3.935** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
+**3.949** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
 
 ### Annual results
 
 | Period | Modeled P&L |
 | --- | ---: |
-| 2023 | $973,562 |
-| 2024 | $1,608,546 |
-| 2025 | $1,557,790 |
-| 2026 through December 10 | $1,690,348 |
-| **Total** | **$5,830,246** |
+| 2023 | $972,849 |
+| 2024 | $1,608,799 |
+| 2025 | $1,557,921 |
+| 2026 through December 10 | $1,693,322 |
+| **Total** | **$5,832,891** |
 
 **Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
