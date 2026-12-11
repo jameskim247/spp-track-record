@@ -14,11 +14,11 @@ January 1, 2023–December 9, 2026 · 1,437 priced days
 
 | Portfolio | Modeled P&L | Maximum modeled drawdown |
 | --- | ---: | ---: |
-| **Core** | **$5,820,068** | **$305,406** |
+| **Core** | **$5,825,115** | **$305,406** |
 
 ### Annualized daily P&L Sharpe
 
-**3.934** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
+**3.935** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
 
 ### Annual results
 
@@ -27,8 +27,8 @@ January 1, 2023–December 9, 2026 · 1,437 priced days
 | 2023 | $973,562 |
 | 2024 | $1,608,546 |
 | 2025 | $1,557,790 |
-| 2026 through December 9 | $1,680,170 |
-| **Total** | **$5,820,068** |
+| 2026 through December 9 | $1,685,217 |
+| **Total** | **$5,825,115** |
 
 **Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
@@ -36,7 +36,7 @@ January 1, 2023–December 9, 2026 · 1,437 priced days
 
 [Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md)
 
-Latest settled operating day **2026-12-09** · −$4,982 modeled P&L. Pending results are excluded from the reported P&L.
+Latest settled operating day **2026-12-09** · −$4,910 modeled P&L. Pending results are excluded from the reported P&L.
 
 Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage, calculations and evidence.
 

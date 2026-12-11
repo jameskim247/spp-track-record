@@ -39,9 +39,9 @@ These scenarios use the investor brief’s January 2023 through October 2026 win
 
 | Added cost per cleared MWh | Annualized net P&L | Maximum drawdown |
 |---:|---:|---:|
-| $0.00 | $1,488,088 | $305,406 |
-| $0.50 | $1,177,213 | $336,513 |
-| $1.00 | $866,337 | $367,621 |
+| $0.00 | $1,488,616 | $305,406 |
+| $0.50 | $1,177,741 | $336,513 |
+| $1.00 | $866,865 | $367,621 |
 
 ## Portfolio price and award sensitivity
 
@@ -51,11 +51,11 @@ The prices are hypothetical. The replay reapplies the −$150/MWh INC offer floo
 
 | Scenario | Awarded MWh | Fill rate | Annualized net P&L | Maximum drawdown |
 |---|---:|---:|---:|---:|
-| Published baseline | 2,384,800 | 98.89% | $1,488,088 | $305,406 |
-| $1/MWh per 50 MW | 2,384,800 | 98.89% | $1,299,621 | $322,163 |
-| $2/MWh per 50 MW | 2,384,800 | 98.89% | $1,111,153 | $338,921 |
-| $10/MWh per 50 MW | 2,384,800 | 98.89% | −$396,586 | $1,749,647 |
-| $2/MWh per 50 MW + $1/MWh per 250 MW across the area | 2,384,800 | 98.89% | $275,204 | $449,108 |
+| Published baseline | 2,384,800 | 98.89% | $1,488,616 | $305,406 |
+| $1/MWh per 50 MW | 2,384,800 | 98.89% | $1,300,149 | $322,163 |
+| $2/MWh per 50 MW | 2,384,800 | 98.89% | $1,111,681 | $338,921 |
+| $10/MWh per 50 MW | 2,384,800 | 98.89% | −$396,058 | $1,749,647 |
+| $2/MWh per 50 MW + $1/MWh per 250 MW across the area | 2,384,800 | 98.89% | $275,732 | $447,263 |
 
 [Daily execution scenarios](execution_daily.csv)
 
