@@ -15,7 +15,6 @@ import calendar
 import csv
 import hashlib
 import io
-import json
 import subprocess
 from collections import defaultdict
 from datetime import date, timedelta
@@ -27,12 +26,11 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'data/docs'
-SOURCE_COMMIT = 'bbd15f1b929ed94cfe06d6da4f8b75fc25959e61'
-PREPARED_DATE = '2026-12-09'
+SOURCE_COMMIT = '948cded0bd1047e10e5f2b6c26d9c83bcb324ee5'
+PREPARED_DATE = '2026-12-11'
 SOURCE_FILES = {
-    'data/core/daily.csv': 'cebda357accd9c2f4b90216e75b22aed191b5336',
-    'data/core/publication.json': '7dc1a11b6fb6143050df67c78f080e01affd94cc',
-    'data/core/reconciliation.csv': 'a1e9438e5c653fa5de10bbbbd3a6b31b2e1abaaa',
+    'data/core/daily.csv': '40f5fb78d556ae9dc87b46f707a6a42a0e5d8462',
+    'data/core/reconciliation.csv': '486b7d19556af523fdad5363a123a9a81be4a2c8',
     'data/risk/stress.csv': '8a68da92ea7db753ea139707b0b4a911b851fcf6',
 }
 START = '2023-01-01'
@@ -145,13 +143,11 @@ def load_inputs():
     meta = dict(source_commit=SOURCE_COMMIT)
     all_rows = read_csv('data/core/daily.csv')
     rows = [r for r in all_rows if r['date'] >= START and r['status'] == 'settled']
-    publication = json.loads(source_text('data/core/publication.json'))
-    assert publication['pnl_basis'] == 'after_modeled_spp_settlement_charges'
     risk = read_csv('data/risk/stress.csv')
-    return meta, all_rows, rows, publication, risk
+    return meta, rows, risk
 
 
-def build_exhibits(meta, rows, publication):
+def build_exhibits(meta, rows):
     base = statistics(rows)
     gross = add(rows, 'gross_pnl')
     net = add(rows)
@@ -193,18 +189,15 @@ def build_exhibits(meta, rows, publication):
                    excluding_top_five=str(net - add(best)),
                    flagged_rate_dates=[r['date'] for r in reconciled if r['rate_basis'] == 'proxy'],
                    zero_award_unavailable_dates=[r['date'] for r in reconciled
-                                                 if r['market_availability'] == 'unavailable' and Decimal(r['awarded_mw']) == 0],
-                   pending=publication['unresolved_days'])
-    last = max([rows[-1]['date']] + [r['date'] for r in publication['unresolved_days']])
+                                                 if r['market_availability'] == 'unavailable' and Decimal(r['awarded_mw']) == 0])
     by_day = {r['date']: r for r in rows}
-    pending = {r['date']: r for r in publication['unresolved_days']}
     fields = ('date', 'evidence_basis', 'record_status', 'gross_pnl', 'transaction_fees', 'rate_basis', 'modeled_deductions',
               'pnl', 'placed_mw', 'awarded_mw', 'observed_cumulative_pnl', 'observed_drawdown',
               'pnl_plus_0_25', 'pnl_plus_0_50', 'pnl_plus_1_00', 'source_proof_id')
     series = []
     equity = peak = Decimal(0)
     ds = date.fromisoformat(START)
-    while ds <= date.fromisoformat(last):
+    while ds <= date.fromisoformat(rows[-1]['date']):
         key = ds.isoformat()
         out = dict.fromkeys(fields, '')
         out.update(date=key, evidence_basis=basis(key))
@@ -220,8 +213,6 @@ def build_exhibits(meta, rows, publication):
                        source_proof_id=r['proof_id'])
             for rate, field in [('0.25', 'pnl_plus_0_25'), ('0.50', 'pnl_plus_0_50'), ('1.00', 'pnl_plus_1_00')]:
                 out[field] = str(Decimal(r['pnl']) - Decimal(rate) * Decimal(r['awarded_mw']))
-        elif key in pending:
-            out.update(record_status='pending_settlement', placed_mw=pending[key]['placed_mw'])
         else:
             out.update(record_status='out_of_record')
         series.append(out)
@@ -378,7 +369,7 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     from reportlab.lib.utils import ImageReader
     url = 'https://github.com/jameskim247/spp-track-record/blob/' + meta['source_commit'] + '/'
     ledger = url + 'data/core/daily.csv'
-    coverage = url + 'data/core/publication.json'
+    coverage = url.replace('/blob/', '/tree/') + 'proof/core/commitments'
     riskurl = url + 'data/risk/stress.md'
     reconciliation_url = url + 'data/core/reconciliation.csv'
     official = 'https://www.spp.org/documents/76798/2025_annual_state_of_the_market_report.pdf'
@@ -452,7 +443,7 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     y -= 12
     b.box(48, y, 516, 62)
     b.paragraph(f"<b>Gross {money(metrics['gross'], 2)} - transaction fees {money(metrics['transaction_fees'], 2)}<br/>"
-                f"= net {money(metrics['net'], 2)}.</b><br/>"
+                f"Modeled net P&amp;L {money(metrics['net'], 2)}.</b><br/>"
                 f"Fees include SPP administration, revenue-neutrality uplift and make-whole allocations. {len(metrics['flagged_rate_dates'])} dates "
                 'carry flagged uplift-rate estimates pending published components; see the reconciliation.',
                 59, y - 6, width=494, size=8.3, leading=11)
@@ -528,8 +519,8 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
 
 
 def main():
-    meta, all_rows, rows, publication, risk = load_inputs()
-    metrics, series = build_exhibits(meta, rows, publication)
+    meta, rows, risk = load_inputs()
+    metrics, series = build_exhibits(meta, rows)
     with TemporaryDirectory(prefix='currentiq-spp-brief-') as workdir:
         chart_path = Path(workdir) / 'performance.png'
         draw_chart(metrics, series, chart_path)
