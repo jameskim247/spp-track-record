@@ -10,11 +10,11 @@ The investor brief and the daily ledger both report P&L after modeled SPP transa
 
 ## Latest published paper results
 
-January 1, 2023–December 10, 2026 · 1,438 priced days
+January 1, 2023–December 11, 2026 · 1,439 priced days
 
 | Portfolio | Modeled P&L | Maximum modeled drawdown |
 | --- | ---: | ---: |
-| **Core** | **$5,832,891** | **$305,406** |
+| **Core** | **$5,833,658** | **$305,406** |
 
 ### Annualized daily P&L Sharpe
 
@@ -27,8 +27,8 @@ January 1, 2023–December 10, 2026 · 1,438 priced days
 | 2023 | $972,849 |
 | 2024 | $1,608,799 |
 | 2025 | $1,557,921 |
-| 2026 through December 10 | $1,693,322 |
-| **Total** | **$5,832,891** |
+| 2026 through December 11 | $1,694,089 |
+| **Total** | **$5,833,658** |
 
 **Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
@@ -36,7 +36,7 @@ January 1, 2023–December 10, 2026 · 1,438 priced days
 
 [Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md)
 
-Latest settled operating day **2026-12-10** · $5,131 modeled P&L. Pending results are excluded from the reported P&L.
+Latest settled operating day **2026-12-11** · $767 modeled P&L. Pending results are excluded from the reported P&L.
 
 Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage, calculations and evidence.
 
