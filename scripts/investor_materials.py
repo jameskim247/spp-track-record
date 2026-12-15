@@ -367,7 +367,7 @@ class Brief:
 
 def build_pdf(meta, rows, metrics, risk, chart_path):
     from reportlab.lib.utils import ImageReader
-    url = 'https://github.com/jameskim247/spp-track-record/blob/' + meta['source_commit'] + '/'
+    url = 'https://github.com/jameskim247/spp-track-record/blob/main/'
     ledger = url + 'data/core/daily.csv'
     coverage = url.replace('/blob/', '/tree/') + 'proof/core/commitments'
     riskurl = url + 'data/risk/stress.md'
