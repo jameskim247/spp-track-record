@@ -437,7 +437,7 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
     ]
     bottom = b.table(losses, [155, 361], 595, size=8.6)
     b.paragraph('These are daily-close losses. Intraday liquidity, outstanding settlement obligations and future loss limits '
-                'require a separate capital assessment.', 48, bottom - 8, size=8.5, leading=11, color=MUTED)
+                'must be considered separately.', 48, bottom - 8, size=8.5, leading=11, color=MUTED)
     y = bottom - 47
     b.section('One modeled result; three additional-cost scenarios', y)
     y -= 12
@@ -476,13 +476,13 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
               + ' / ' + source('SPP market mechanics and charges', official))
 
     b.new_page('Partnership and next steps')
-    b.text('A SCOPED COMMERCIAL ENGAGEMENT', 48, 696, 9, True, TEAL)
+    b.text('PARTNERSHIP DISCUSSION', 48, 696, 9, True, TEAL)
     b.text('A path to a partner decision', 48, 665, 25, True)
     steps = [
-        ('01', 'Technical review',
-         'Inspect normal and adverse days. Reconcile input timing, historical selection, bid construction, award rules and modeled costs. Agree on the portfolio and size to evaluate.'),
-        ('02', 'Paid execution and capital assessment',
-         'Map one portfolio to an SPP Market Participant arrangement. Deliver bid-format and settlement reviews, exposure diagnostics, collateral and liquidity analysis, and a proposed forward mandate.'),
+        ('01', 'Review the forward record',
+         'Compare dated commitments with forward observations. Separate decisions recorded before the deadline from reconstructed results. Review both normal and adverse days.'),
+        ('02', 'Check fit with the desk',
+         'Identify the execution partner. Compare the proposed process with its market access, settlement, credit and risk requirements. Agree on the evidence needed to proceed.'),
         ('03', 'Frozen, independently witnessed evaluation',
          'Fix strategy, benchmark, size, cutoff and loss limits before measurement. Preserve first receipts and reconcile proposed bids through awards and settlement. Make a separate capital decision afterward.')
     ]
@@ -500,8 +500,8 @@ def build_pdf(meta, rows, metrics, risk, chart_path):
                           48, bottom - 14, size=10, leading=14)
     top = bottom - 19
     b.box(48, top, 516, 52, NAVY)
-    b.text('Discuss a scoped execution assessment', 61, top - 20, 12.6, True, '#FFFFFF')
-    b.paragraph('James Kim, PhD / Founder and CEO, CurrentIQ LLC / '
+    b.text('Discuss a forward evaluation partnership', 61, top - 20, 12.6, True, '#FFFFFF')
+    b.paragraph('James Kim, Ph.D. / Founder and CEO, CurrentIQ LLC / '
                 '<link href="mailto:james@currentiq.app" color="#FFFFFF">james@currentiq.app</link>',
                 61, top - 29, width=490, size=8.8, leading=12, color='#FFFFFF')
     bottom = b.paragraph('PhD, applied economics, Purdue; research at Lawrence Berkeley National Laboratory; '

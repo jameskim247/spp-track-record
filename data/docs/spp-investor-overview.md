@@ -6,7 +6,7 @@
 
 CurrentIQ is seeking a capital and execution partner to evaluate and develop its systematic Southwest Power Pool (SPP) virtual-trading portfolio. CurrentIQ brings proprietary research, portfolio construction and an inspectable paper record. A partner brings SPP market access, execution, collateral, funding and an agreed risk mandate.
 
-The published observations from January 2023 through **December 10, 2026** total **$5.83 million after transaction fees**, with a **$305,406 maximum drawdown**. Results were positive in **41 of 47 complete months**. An additional **$1.00 per cleared leg-MWh** reduces combined P&L to **$3.39 million** and raises maximum drawdown to **$367,621**. These results support a bounded execution and capital assessment; executable capacity and investor returns remain to be established. [1–3]
+The published observations from January 2023 through **December 10, 2026** total **$5.83 million after transaction fees**, with a **$305,406 maximum drawdown**. Results were positive in **41 of 47 complete months**. An additional **$1.00 per cleared leg-MWh** reduces combined P&L to **$3.39 million** and raises maximum drawdown to **$367,621**. Executable capacity and investor returns remain to be established. [1–3]
 
 ## Why evaluate this opportunity
 
@@ -14,7 +14,7 @@ The published observations from January 2023 through **December 10, 2026** total
 
 **Evidence a partner can examine.** The ledger exposes daily gross and modeled net P&L, submitted and awarded quantities, losing periods and cost sensitivities. It enables an initial review of whether the historical spread capture could survive a partner's actual costs and constraints. [1–3]
 
-**A concrete next step.** A scoped paid assessment would reconcile the proposed orders with the partner's systems, settlement arrangements and credit framework. Its output is a documented decision on whether to undertake a frozen forward evaluation. SPP provides a Financial Only Market Participant category for non-asset owners participating in virtual markets; registration and credit approval requirements must be satisfied. [6]
+**Review the forward record.** Start with the [dated commitments](../../proof/core/commitments/) and compare them with the published observations. Discuss how your desk would independently verify future decisions before the market deadline. SPP provides a Financial Only Market Participant category for non-asset owners participating in virtual markets; registration and credit approval requirements must be satisfied. [6]
 
 ## Published results through December 10, 2026
 
@@ -73,7 +73,7 @@ These are sensitivities, not measured execution impact, quoted fees or upper bou
 
 The portfolio fell **$305,406** from its June 28 equity peak to its August 10 trough. Across the 43 operating days from June 29–August 10, gross spread P&L was **+$42,314**, while transaction fees totaled **$347,719**. The previous peak was recovered on **October 1**. [4]
 
-This episode makes cost reconciliation central to the assessment. Positive spread capture can coexist with a substantial cumulative loss when costs exceed it. An operating mandate needs limits on ongoing losses and a process for investigating changes in realized costs.
+This episode makes cost reconciliation central to interpreting results. Positive spread capture can coexist with a substantial cumulative loss when costs exceed it. An operating mandate needs limits on ongoing losses and a process for investigating changes in realized costs.
 
 ### July 2024: a sharp spread loss and prolonged recovery
 
@@ -87,7 +87,7 @@ The broader backtest includes December 21–26, 2022, outside the headline perio
 
 All reported drawdowns use daily closing P&L. They omit intraday cash needs and outstanding obligations, and observed losses do not cap future losses. Exposure, liquidity and authority to stop submissions need to be agreed before live trading.
 
-## Execution footprint and capital assessment
+## Execution footprint and funding needs
 
 | Daily modeled quantity | Median | Maximum |
 | --- | ---: | ---: |
@@ -98,13 +98,13 @@ The priced observations contain **2,476,865 submitted leg-MWh** and **2,447,405 
 
 The **August 10, 2024** submission remains in the ledger at **1,205 leg-MWh**. Documented market unavailability produces **zero awards and zero P&L**, preserving the submission without treating it as a fill. [1, 3]
 
-The assessment should reconstruct orders, compare smaller quantities, inspect node/hour concentration and evaluate execution depth. Capital analysis must include submitted orders, outstanding awards, unpaid balances, settlement timing, stressed losses and other account activity. Historical drawdown alone cannot determine required funding. [4]
+To evaluate feasibility, reconstruct orders, compare smaller quantities, inspect node/hour concentration and evaluate execution depth. Capital analysis must include submitted orders, outstanding awards, unpaid balances, settlement timing, stressed losses and other account activity. Historical drawdown alone cannot determine required funding. [4]
 
-## Proposed partnership and paid scope
+## Evaluating a partnership
 
-**1. Technical review.** Inspect representative normal and adverse days, including both featured loss episodes. Reconcile information cutoffs, historical selection, proposed orders, award assumptions and cost definitions. Agree on the portfolio and initial size to evaluate.
+**1. Review the evidence.** Compare the published commitments and forward observations. Distinguish decisions recorded before the deadline from reconstructed results. Review normal and adverse days together.
 
-**2. Bounded execution and capital assessment.** Scope one portfolio and one SPP execution arrangement. Deliver a bid-format map, partner-specific settlement and cost reconciliation, node/hour exposure analysis, collateral and funding assessment, and a proposed forward mandate. The buyer's decision is whether the portfolio fits its infrastructure, limits and economics.
+**2. Check fit with the desk.** Identify the execution partner and compare the proposed process with its market access, settlement, credit and risk requirements. Agree on what evidence would change the decision.
 
 **3. Frozen, independently witnessed forward evaluation.** Fix the strategy, benchmark, size, eligible locations, cutoff, costs and loss limits before measurement. Preserve proposed orders and input vintages before the deadline, record independent receipt, and reconcile modeled awards or actual fills, as applicable, through settlement. Report missed cutoffs, unresolved prices and model changes explicitly.
 
@@ -118,12 +118,13 @@ CurrentIQ would retain ownership of its existing models and software, with partn
 
 ## Team and next conversation
 
-**James Kim, PhD — Founder and CEO, CurrentIQ LLC**  
+**James Kim, Ph.D. — Founder and CEO, CurrentIQ LLC**
+
 PhD in applied economics, Purdue University; research at Lawrence Berkeley National Laboratory; virtual and financial transmission-rights trading experience at Tenaska Power Services. Team information supplied by CurrentIQ. [7]
 
 **Contact: [james@currentiq.app](mailto:james@currentiq.app)**
 
-The first commercial deliverable is an execution and capital assessment that determines whether a controlled forward evaluation is justified.
+To discuss a partnership, tell us how your desk would evaluate the forward record and what it would need to verify independently.
 
 ## Sources and reproducibility
 

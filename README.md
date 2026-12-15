@@ -42,6 +42,6 @@ Run `python3 scripts/verify.py` to check published-file bindings, calendar cover
 
 ## Explore a partnership
 
-Begin with a technical review of how the portfolio fits your execution, settlement, credit and risk limits. An execution and capital assessment can then define a constrained forward evaluation.
+Start with the dated commitments and the forward record. If the strategy fits your desk, agree on a fixed evaluation protocol and independent receipt of proposed orders. Any capital allocation is a separate decision.
 
-**James Kim, PhD · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)
+**James Kim, Ph.D. · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)
