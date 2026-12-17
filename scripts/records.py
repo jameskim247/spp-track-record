@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERIES = 'core'
 COHORTS = (
     ('backtest', '2022-01-01', '2026-10-31'),
-    ('historical_replay', '2026-11-01', '2026-12-03'),
+    ('historical_replay', '2026-11-01', '2026-12-05'),
     ('forward_paper', '2026-12-06', None),
 )
 LIVE_START = date.fromisoformat(COHORTS[-1][1])

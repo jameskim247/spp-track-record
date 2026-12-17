@@ -1,5 +1,7 @@
 # CurrentIQ | SPP Virtual Trading
 
+December 4 and 5, 2026 were reconstructed after the fact using the frozen strategy. These historical simulations precede the forward paper record, which begins December 6, 2026.
+
 **Systematic electricity-market trading research for capital and execution partners.**
 
 CurrentIQ develops proprietary research and proposed daily portfolios for Southwest Power Pool (SPP) virtual trading. We are seeking a partner with qualified market access, execution capacity, collateral and an agreed risk mandate.
@@ -10,11 +12,11 @@ The investor brief and the daily ledger both report P&L after modeled SPP transa
 
 ## Latest published paper results
 
-January 1, 2023–December 15, 2026 · 1,443 priced days
+January 1, 2023–December 15, 2026 · 1,445 priced days
 
 | Portfolio | Modeled P&L | Maximum modeled drawdown |
 | --- | ---: | ---: |
-| **Core** | **$5,841,850** | **$305,406** |
+| **Core** | **$5,791,544** | **$305,406** |
 
 ### Annualized daily P&L Sharpe
 
@@ -27,8 +29,8 @@ January 1, 2023–December 15, 2026 · 1,443 priced days
 | 2023 | $972,849 |
 | 2024 | $1,608,799 |
 | 2025 | $1,557,921 |
-| 2026 through December 15 | $1,702,282 |
-| **Total** | **$5,841,850** |
+| 2026 through December 15 | $1,651,976 |
+| **Total** | **$5,791,544** |
 
 **Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
 
@@ -42,6 +44,6 @@ Run `python3 scripts/verify.py` to check published-file bindings, calendar cover
 
 ## Explore a partnership
 
-Begin with a technical review of how the portfolio fits your execution, settlement, credit and risk limits. An execution and capital assessment can then define a constrained forward evaluation.
+Start with the dated commitments and the forward record. If the strategy fits your desk, agree on a fixed evaluation protocol and independent receipt of proposed orders. Any capital allocation is a separate decision.
 
-**James Kim, PhD · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)
+**James Kim, Ph.D. · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)

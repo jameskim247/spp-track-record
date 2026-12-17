@@ -156,8 +156,7 @@ def validate(root, rows):
         status = row['status']
         require(day.isoformat() == ds and row['signal_date'] == signal.isoformat(), ds+' dates')
         if previous is not None:
-            require(day == previous + timedelta(days=1)
-                    or (previous == date(2026, 12, 3) and day == LIVE_START), ds+' calendar gap')
+            require(day == previous + timedelta(days=1), ds+' calendar gap')
         previous = day
         public_unknown = status == 'unknown_decision' and private_state() is None
         require((status in STATUSES or public_unknown) and (basis == 'forward_paper' or status == 'settled'), ds+' status')
