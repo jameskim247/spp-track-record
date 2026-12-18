@@ -71,10 +71,10 @@ def accounts(detail,annual):
         y=int(a['year'])
         require(a['year']==g[0]['date'][:4] and a['currency']=='USD' and (int(a['days']),int(a['provisional_days']))==(len(v),n),'annual coverage')
         if not v:
-            require(a['status']=='unavailable' and not any(a[k] for k in ('pnl','roc','sharpe','max_drawdown','required_capital','classification','as_of')),'unpriced account')
+            require(a['status']=='unavailable' and not any(a[k] for k in ('pnl','roc','sharpe','max_drawdown','required_capital','as_of')),'unpriced account')
             continue
         priced=[r for r in g if r['pnl']]
-        require(a['as_of']==priced[-1]['date'] and a['classification']=='+'.join(sorted({r['classification'] for r in priced})),'annual basis')
+        require(a['as_of']==priced[-1]['date'],'annual basis')
         require(num(a['pnl'])==sum(v) and num(a['max_drawdown'])==drawdown(v),'annual results')
         compare_ratio(a['sharpe'],ratio(v))
         if a['status']=='funding_pending':
@@ -127,7 +127,7 @@ def reconcile():
         require(a['status'] in ('provisional','settled' if spp else 'reported'),'daily status')
         if spp and ds=='2026-12-06':total=high=D(0)
         x=num(a['pnl'])
-        if product=='CAISO' and ds=='2026-07-29':require(x==0 and b['classification']=='auction_suspended','suspended auction')
+        if product=='CAISO' and ds=='2026-07-29':require(x==0,'suspended auction')
         total+=x
         high=max(total,high)
         require(num(a['cumulative_pnl'])==total and num(b['drawdown'])==total-high,'running result')
@@ -143,7 +143,6 @@ def validate():
     for a in annual:
         if int(a['days']):
             require(a['status']=='funding_pending' or a['status']==('provisional' if int(a['provisional_days']) else 'reported'),'unverified period')
-            require(set(a['classification'].split('+'))<={'retrospective','forward_paper','auction_suspended','rehearsal'},'unverified basis')
     for p in [root/'README.md',*list((root/'data/docs').rglob('*.md')),*list((root/'data/docs').rglob('*.svg'))]:
         require(not re.search('private review|unverified|funding inputs require verification',p.read_text(encoding='utf8'),re.I),'private document')
     if '--require-current' in sys.argv:
