@@ -125,7 +125,6 @@ def reconcile():
             require(not any(b[k] for k in ('cumulative_pnl','drawdown','rolling_sharpe_30')) and ((ds>end and a['status'] in ('pending','awaiting_final','awaiting_rates')) or (product=='CAISO' and ds[:4]=='2023' and a['status']=='recovery_pending')),'gap '+ds)
             continue
         require(a['status'] in ('estimated','settled' if spp else 'reported'),'daily status')
-        if spp and ds=='2026-12-06':total=high=D(0)
         x=num(a['pnl'])
         if product=='CAISO' and ds=='2026-07-29':require(x==0,'suspended auction')
         total+=x
