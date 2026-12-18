@@ -52,7 +52,7 @@ def groups(daily,name):
     for _,g in groupby(daily,key):yield list(g)
 def window(a,g):
     require((a.get('period_start',a.get('start_date')),a.get('period_end',a.get('end_date')),int(a['calendar_days']))==(g[0]['date'],g[-1]['date'],len(g)),'period coverage')
-    return [num(r['pnl']) for r in g if r['pnl']],sum(r['status']=='provisional' for r in g)
+    return [num(r['pnl']) for r in g if r['pnl']],sum(r['status']=='estimated' for r in g)
 def rollups(daily,spp):
     for name in ['weekly','monthly','summary']:
         for a,g in zip(rows(name),groups(daily,name),strict=True):
@@ -62,22 +62,22 @@ def rollups(daily,spp):
                 continue
             require(int(a['reported_days'])==len(v),'priced dates')
             if v:
-                state=('provisional' if n else 'reported') if len(v)==len(g) else ('partial_provisional' if n else 'partial')
+                state=('estimated' if n else 'reported') if len(v)==len(g) else ('partial_estimated' if n else 'partial')
                 require(a['status']==state and (num(a['pnl']),num(a['worst_day']),num(a['max_drawdown']))==(sum(v),min(v),drawdown(v)),'aggregate '+name)
             else:require({a['status']}=={r['status'] for r in g} and not any(a[k] for k in ('pnl','worst_day','max_drawdown')),'empty period')
 def accounts(detail,annual):
     for a,g in zip(annual,groups(detail,'summary'),strict=True):
         v,n=window(a,g)
         y=int(a['year'])
-        require(a['year']==g[0]['date'][:4] and a['currency']=='USD' and (int(a['days']),int(a['provisional_days']))==(len(v),n),'annual coverage')
+        require(a['year']==g[0]['date'][:4] and a['currency']=='USD' and (int(a['days']),int(a['estimated_days']))==(len(v),n),'annual coverage')
         if not v:
-            require(a['status']=='unavailable' and not any(a[k] for k in ('pnl','roc','sharpe','max_drawdown','required_capital','as_of')),'unpriced account')
+            require(not any(a[k] for k in ('pnl','roc','sharpe','max_drawdown','required_capital','as_of')),'unpriced account')
             continue
         priced=[r for r in g if r['pnl']]
         require(a['as_of']==priced[-1]['date'],'annual basis')
         require(num(a['pnl'])==sum(v) and num(a['max_drawdown'])==drawdown(v),'annual results')
         compare_ratio(a['sharpe'],ratio(v))
-        if a['status']=='funding_pending':
+        if not a['required_capital']:
             require(a['as_of']>='2026-12-09' and not a['required_capital'] and not a['roc'],'pending funding')
             continue
         capital,roc=num(a['required_capital']),num(a['roc'])
@@ -98,7 +98,7 @@ def documents(annual):
         for a in annual:
             if not a['days'] or not int(a['days']):continue
             line,=[s for s in text.splitlines() if s.startswith('| '+a['year']+' ')]
-            if a['status']=='funding_pending':
+            if not a['required_capital']:
                 require(format(num(a['pnl']),',.2f') in line and line.endswith('| — | — |'),'funding cells')
                 continue
             for token in (f"{num(a['pnl']):,.2f}",f"{num(a['required_capital']):,.2f}",f"{num(a['roc']):.2%}"):
@@ -124,7 +124,7 @@ def reconcile():
         if not a['pnl']:
             require(not any(b[k] for k in ('cumulative_pnl','drawdown','rolling_sharpe_30')) and ((ds>end and a['status'] in ('pending','awaiting_final','awaiting_rates')) or (product=='CAISO' and ds[:4]=='2023' and a['status']=='recovery_pending')),'gap '+ds)
             continue
-        require(a['status'] in ('provisional','settled' if spp else 'reported'),'daily status')
+        require(a['status'] in ('estimated','settled' if spp else 'reported'),'daily status')
         if spp and ds=='2026-12-06':total=high=D(0)
         x=num(a['pnl'])
         if product=='CAISO' and ds=='2026-07-29':require(x==0,'suspended auction')
@@ -140,9 +140,8 @@ def reconcile():
     return annual
 def validate():
     annual=reconcile()
-    for a in annual:
-        if int(a['days']):
-            require(a['status']=='funding_pending' or a['status']==('provisional' if int(a['provisional_days']) else 'reported'),'unverified period')
+    require(set(annual[0])==set('year product period_start period_end as_of currency pnl sharpe max_drawdown days calendar_days required_capital roc estimated_days edition'.split()),'capital schema')
+    require(set(rows('performance')[0])==set('date status pnl cumulative_pnl drawdown rolling_sharpe_30'.split()),'performance schema')
     for p in [root/'README.md',*list((root/'data/docs').rglob('*.md')),*list((root/'data/docs').rglob('*.svg'))]:
         require(not re.search('private review|unverified|funding inputs require verification',p.read_text(encoding='utf8'),re.I),'private document')
     if '--require-current' in sys.argv:
@@ -162,7 +161,7 @@ def quantity(a,placed,award):
     require(0<=award<=placed and num(a['placed_mw'])==placed and num(a['awarded_mw'])==award and a['fill_rate']==fmt(award/placed if placed else D(0),8),'quantities')
 def settlement_period(a,g,v,n):
     require(len(g)==len(v) and proof_id(a)==a['proof_id'],'rollup proof')
-    require(int(a['provisional_days'])==n and int(a['settled_days'])==len(g)-n and a['status']==('provisional' if n else 'settled'),'rate status')
+    require(int(a['estimated_days'])==n and int(a['settled_days'])==len(g)-n and a['status']==('estimated' if n else 'settled'),'rate status')
     require(all(int(a[k])==0 for k in ['pending_days','missing_days','unverified_days','out_of_record_days']),'settlement coverage')
     quantity(a,sum(num(r['placed_mw']) for r in g),sum(num(r['awarded_mw']) for r in g))
     require(a.get('pnl',a.get('total_pnl'))==fmt(sum(v),2) and a['mean_day_pnl']==fmt(sum(v)/len(v)) and a['worst_day_pnl']==fmt(min(v),2),'settlement totals')
@@ -205,7 +204,7 @@ def receipts(daily):
         expected.update(settlement_adjustment=adj,source_settlement_sha256=r['source_settlement_sha256'])
         require(HASH.fullmatch(r['source_settlement_sha256']),'source digest')
         rates=adj['rates']
-        require(a['status']==('provisional' if estimated(rates,adj['revised']['awards']) else 'settled'),'rate basis '+ds)
+        require(a['status']==('estimated' if estimated(rates,adj['revised']['awards']) else 'settled'),'rate basis '+ds)
         if 'source_receipt' in r:
             expected['source_receipt']=r['source_receipt']
             require(HASH.fullmatch(r['source_receipt']) and set(adj)=={'rates','revised'} and rates['kind']=='published','source revision')
