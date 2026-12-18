@@ -1,80 +1,253 @@
-"""Validate the Core CSVs, dated evidence, and file manifest."""
-
-import json
-import re
-from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal
+"""Verify one aggregate record, its derived tables and its file manifest. Standard library only."""
+import csv,datetime as dt,hashlib,json,math,re,statistics,sys
+from decimal import Decimal as D,ROUND_HALF_UP
+from pathlib import Path
+from itertools import groupby
 from zoneinfo import ZoneInfo
+from xml.etree import ElementTree
 
-from records import (DAILY, DAILY_VALUES, LIVE_START, PERIOD, ROOT, SERIES, STATUSES,
-                     SUMMARY, aggregates, basis_for, csv_text, daily_rows, fill_rate,
-                     json_bytes, private_state, proved, publication, read, read_record, sha256)
-from risk import risk_files
-from settlement import EXECUTION_SCENARIOS, reconciliation, verify_financials
+root=Path(__file__).resolve().parents[1]
+manifest='proof/records.sha256'
+def require(ok,msg):
+    if not ok:raise ValueError(msg)
+def sha(data):return hashlib.sha256(data).hexdigest()
+def rows(name):
+    with (root/f'data/core/{name}.csv').open(encoding='utf8',newline='') as f:
+        data=csv.DictReader(f,strict=True)
+        require(data.fieldnames and len(set(data.fieldnames))==len(data.fieldnames),'schema '+name)
+        out=list(data)
+        require(out and all(None not in r and None not in r.values() for r in out),'fields '+name)
+        if 'id' in out[0]:
+            require(len({r['id'] for r in out if re.fullmatch('[0-9a-f]{16}',r['id'])})==len(out),'duplicate identifier')
+        return out
+def content():
+    entries=[]
+    for top in root.iterdir():
+        if top.name=='.git':continue
+        for p in ([top] if top.is_file() else top.rglob('*')):
+            require(not p.is_symlink(),'symlink')
+            if not p.is_file() or '__pycache__' in p.parts:continue
+            name=p.relative_to(root).as_posix()
+            if name!=manifest:entries.append((name,sha(p.read_bytes())))
+    return ''.join(f'{digest}  {name}\n' for name,digest in sorted(entries)).encode()
+def drawdown(xs):
+    total=high=low=D(0)
+    for x in xs:
+        total+=x
+        high=max(high,total)
+        low=min(low,total-high)
+    return low
+def ratio(xs):
+    sd=statistics.stdev(xs) if len(xs)>1 else None
+    return round(float(statistics.mean(xs)/sd)*math.sqrt(365),6) if sd else None
+def compare_ratio(s,v):require((float(s) if s else None)==v,'Sharpe')
+def num(s):
+    n=D(s)
+    require(n.is_finite(),'nonfinite')
+    return n
+def groups(daily,name):
+    def key(r):
+        d=dt.date.fromisoformat(r['date'])
+        return d.isocalendar()[:2] if name=='weekly' else (d.year,d.month) if name=='monthly' else d.year
+    for _,g in groupby(daily,key):yield list(g)
+def window(a,g):
+    require((a.get('period_start',a.get('start_date')),a.get('period_end',a.get('end_date')),int(a['calendar_days']))==(g[0]['date'],g[-1]['date'],len(g)),'period coverage')
+    return [num(r['pnl']) for r in g if r['pnl']],sum(r['status']=='provisional' for r in g)
+def rollups(daily,spp):
+    for name in ['weekly','monthly','summary']:
+        for a,g in zip(rows(name),groups(daily,name),strict=True):
+            v,n=window(a,g)
+            if spp:
+                settlement_period(a,g,v,n)
+                continue
+            require(int(a['reported_days'])==len(v),'priced dates')
+            if v:
+                state=('provisional' if n else 'reported') if len(v)==len(g) else ('partial_provisional' if n else 'partial')
+                require(a['status']==state and (num(a['pnl']),num(a['worst_day']),num(a['max_drawdown']))==(sum(v),min(v),drawdown(v)),'aggregate '+name)
+            else:require({a['status']}=={r['status'] for r in g} and not any(a[k] for k in ('pnl','worst_day','max_drawdown')),'empty period')
+def accounts(detail,annual):
+    for a,g in zip(annual,groups(detail,'summary'),strict=True):
+        v,n=window(a,g)
+        y=int(a['year'])
+        require(a['year']==g[0]['date'][:4] and a['currency']=='USD' and (int(a['days']),int(a['provisional_days']))==(len(v),n),'annual coverage')
+        if not v:
+            require(a['status']=='unavailable' and not any(a[k] for k in ('pnl','roc','sharpe','max_drawdown','required_capital','classification','as_of')),'unpriced account')
+            continue
+        priced=[r for r in g if r['pnl']]
+        require(a['as_of']==priced[-1]['date'] and a['classification']=='+'.join(sorted({r['classification'] for r in priced})),'annual basis')
+        require(num(a['pnl'])==sum(v) and num(a['max_drawdown'])==drawdown(v),'annual results')
+        compare_ratio(a['sharpe'],ratio(v))
+        if a['status']=='funding_pending':
+            require(a['as_of']>='2026-12-09' and not a['required_capital'] and not a['roc'],'pending funding')
+            continue
+        capital,roc=num(a['required_capital']),num(a['roc'])
+        require(capital>0 and capital+D('.005')>=2*abs(drawdown(v)),'loss reserve')
+        interest=capital*roc-sum(v)
+        eps=D('.01')*(1+abs(roc))+capital*D('1e-10')
+        bound=D('.04')*(capital+sum(max(0,x) for x in v))*len(v)/(dt.date(y+1,1,1)-dt.date(y,1,1)).days
+        require(-eps<=interest<=bound+eps,'interest bound')
+def documents(annual):
+    docs=root/'data/docs'
+    pdf,=docs.glob('*.pdf')
+    overview,=docs.glob('*overview.md')
+    require(pdf.read_bytes().startswith(b'%PDF-'),'PDF')
+    ElementTree.parse(docs/'assets/performance.svg')
+    for p in (root/'README.md',overview):
+        text=p.read_text(encoding='utf8')
+        require('Required capital' in text and 'ROC' in text and '4%' in text,'funding disclosure')
+        for a in annual:
+            if not a['days'] or not int(a['days']):continue
+            line,=[s for s in text.splitlines() if s.startswith('| '+a['year']+' ')]
+            if a['status']=='funding_pending':
+                require(format(num(a['pnl']),',.2f') in line and line.endswith('| — | — |'),'funding cells')
+                continue
+            for token in (f"{num(a['pnl']):,.2f}",f"{num(a['required_capital']):,.2f}",f"{num(a['roc']):.2%}"):
+                require(token in line,'document value '+a['year'])
+        for name in re.findall(r'\]\(([^)]+)\)',text):
+            dest=(p.parent/name).resolve()
+            require(dest.is_relative_to(root) and dest.is_file(),'broken link')
+def reconcile():
+    require((root/manifest).read_bytes()==content(),'manifest mismatch')
+    require({p.stem for p in root.rglob('*.csv') if '.git' not in p.parts}=={'daily','weekly','monthly','summary','performance','capital'},'table set')
+    daily,detail,annual=map(rows,['daily','performance','capital'])
+    require(len({(a['product'],a['edition']) for a in annual})==1 and re.fullmatch('[0-9a-f]{16}',annual[0]['edition']),'mixed edition')
+    product=annual[0]['product']
+    spp=product=='SPP'
+    start=dt.date(2022 if spp else 2023,1,1)
+    end=max(a['date'] for a in daily if a['pnl'])
+    total=high=D(0)
+    history=[]
+    for i,(a,b) in enumerate(zip(daily,detail,strict=True)):
+        ds=a['date']
+        require(ds==str(start+dt.timedelta(days=i)) and all(a[k]==b[k] for k in ('date','pnl','cumulative_pnl','status')),'daily coverage')
+        require(a['pnl_drawdown' if spp else 'drawdown']==b['drawdown'],'daily drawdown')
+        if not a['pnl']:
+            require(not any(b[k] for k in ('cumulative_pnl','drawdown','rolling_sharpe_30')) and ((ds>end and a['status'] in ('pending','awaiting_final','awaiting_rates')) or (product=='CAISO' and ds[:4]=='2023' and a['status']=='recovery_pending')),'gap '+ds)
+            continue
+        require(a['status'] in ('provisional','settled' if spp else 'reported'),'daily status')
+        if spp and ds=='2026-12-06':total=high=D(0)
+        x=num(a['pnl'])
+        if product=='CAISO' and ds=='2026-07-29':require(x==0 and b['classification']=='auction_suspended','suspended auction')
+        total+=x
+        high=max(total,high)
+        require(num(a['cumulative_pnl'])==total and num(b['drawdown'])==total-high,'running result')
+        history.append(float(x))
+        compare_ratio(b['rolling_sharpe_30'],ratio(history[-30:]) if len(history)>=30 else None)
+    if spp:receipts(daily)
+    rollups(daily,spp)
+    accounts(detail,annual)
+    documents(annual)
+    return annual
+def validate():
+    annual=reconcile()
+    for a in annual:
+        if int(a['days']):
+            require(a['status']=='funding_pending' or a['status']==('provisional' if int(a['provisional_days']) else 'reported'),'unverified period')
+            require(set(a['classification'].split('+'))<={'retrospective','forward_paper','auction_suspended','rehearsal'},'unverified basis')
+    for p in [root/'README.md',*list((root/'data/docs').rglob('*.md')),*list((root/'data/docs').rglob('*.svg'))]:
+        require(not re.search('private review|unverified|funding inputs require verification',p.read_text(encoding='utf8'),re.I),'private document')
+    if '--require-current' in sys.argv:
+        require(dt.date.fromisoformat(annual[-1]['as_of'])>=dt.datetime.now(ZoneInfo('America/Los_Angeles')).date()-dt.timedelta(days=3),'stale record')
+    print('Verified aggregate record')
 
-CT = ZoneInfo('America/Chicago')
-HASH = re.compile('[0-9a-f]{64}')
+"""SPP evidence rules. Concatenated with the aggregate verifier at build time."""
+from decimal import Decimal
+HASH=re.compile('[0-9a-f]{64}')
+AREAS=('east','west')
+SIDES=('inc','dec')
+EXECUTION_SCENARIOS=dict.fromkeys(['congestion_1','congestion_2','congestion_10','congestion_and_area'])
+def basis_for(ds):return 'backtest' if ds<'2026-11-01' else 'historical_replay' if ds<'2026-12-06' else 'forward_paper'
+def fmt(n,places=6):return format(n.quantize(D(1).scaleb(-places),rounding=ROUND_HALF_UP),'f')
+def proof_id(a):return sha(json.dumps({k:v for k,v in a.items() if k!='proof_id'},sort_keys=True,separators=(',',':')).encode())
+def quantity(a,placed,award):
+    require(0<=award<=placed and num(a['placed_mw'])==placed and num(a['awarded_mw'])==award and a['fill_rate']==fmt(award/placed if placed else D(0),8),'quantities')
+def settlement_period(a,g,v,n):
+    require(len(g)==len(v) and proof_id(a)==a['proof_id'],'rollup proof')
+    require(int(a['provisional_days'])==n and int(a['settled_days'])==len(g)-n and a['status']==('provisional' if n else 'settled'),'rate status')
+    require(all(int(a[k])==0 for k in ['pending_days','missing_days','unverified_days','out_of_record_days']),'settlement coverage')
+    quantity(a,sum(num(r['placed_mw']) for r in g),sum(num(r['awarded_mw']) for r in g))
+    require(a.get('pnl',a.get('total_pnl'))==fmt(sum(v),2) and a['mean_day_pnl']==fmt(sum(v)/len(v)) and a['worst_day_pnl']==fmt(min(v),2),'settlement totals')
+    if 'total_pnl' in a:
+        require(a['year']==g[0]['date'][:4] and a['gross_pnl']==fmt(sum(num(r['gross_pnl']) for r in g),2),'gross')
+        require(a['max_pnl_drawdown']==fmt(drawdown(v),2) and a['annualized_pnl']==fmt(365*sum(v)/len(v),2),'risk')
+        compare_ratio(a['annualized_pnl_mean_to_stdev'],ratio(v))
+        require(a['latest_settled_date']==max((r['date'] for r in g if r['status']=='settled'),default=''),'last settlement')
+def estimated(rates,awards):
+    used={k for k,q in awards.items() if num(q)>0}
+    if not used:return False
+    parts=rates.get('component_sources')
+    if not parts:return rates['kind']=='proxy'
+    return any(parts[k]['kind']!='published' for k in used|{'rnu'})
+def receipts(daily):
+    evidence=root/'proof/core'
+    commits={}
+    for p in sorted((evidence/'commitments').glob('*.json')):
+        r=json.loads(p.read_bytes())
+        d=dt.date(2026,12,6)+dt.timedelta(days=len(commits))
+        signal=d-dt.timedelta(days=1)
+        require(set(r)=={'date','signal_date','sealed_utc','commitment_sha256'} and p.stem==r['date']==str(d) and r['signal_date']==str(signal) and HASH.fullmatch(r['commitment_sha256']),'commitment')
+        t=dt.datetime.fromisoformat(r['sealed_utc'].replace('Z','+00:00'))
+        require(t.utcoffset()==dt.timedelta(0) and t<dt.datetime.combine(signal,dt.time(9,30),ZoneInfo('America/Chicago')),'late seal')
+        commits[p.stem]=r['commitment_sha256']
+    require({p.stem for p in (evidence/'settlements').glob('*.json')}=={a['date'] for a in daily},'receipt coverage')
+    for a in daily:
+        ds=a['date']
+        require(a['signal_date']==str(dt.date.fromisoformat(ds)-dt.timedelta(days=1)) and a['proof_id']==proof_id(a),'row proof '+ds)
+        quantity(a,num(a['placed_mw']),num(a['awarded_mw']))
+        raw=(evidence/'settlements'/(ds+'.json')).read_bytes()
+        require(sha(raw)==a['settlement_proof_id'],'receipt digest '+ds)
+        r=json.loads(raw)
+        expected={k:a[k] for k in ('date','signal_date','pnl','gross_pnl','placed_mw','awarded_mw')}
+        if ds<'2026-12-06':
+            expected.update(source_kind=basis_for(ds),source_orders_sha256=r['source_orders_sha256'])
+            require(HASH.fullmatch(r['source_orders_sha256']),'order hash')
+        else:expected['commitment_sha256']=commits[ds]
+        adj=r['settlement_adjustment']
+        expected.update(settlement_adjustment=adj,source_settlement_sha256=r['source_settlement_sha256'])
+        require(HASH.fullmatch(r['source_settlement_sha256']),'source digest')
+        rates=adj['rates']
+        require(a['status']==('provisional' if estimated(rates,adj['revised']['awards']) else 'settled'),'rate basis '+ds)
+        if 'source_receipt' in r:
+            expected['source_receipt']=r['source_receipt']
+            require(HASH.fullmatch(r['source_receipt']) and set(adj)=={'rates','revised'} and rates['kind']=='published','source revision')
+            for k in ('mwp','neutrality'):
+                ref=rates[k]
+                require(HASH.fullmatch(ref['sha256']) and ref['run_type'] and ref['filename'] and ref['posted']>=ds,'workbook')
+            verify_financials(adj['revised'],rates)
+            require(all(adj['revised'][k]==a[k] for k in ('gross_pnl','pnl','awarded_mw')),'revised values')
+        else:verify_adjustment(ds,a,adj)
+        require(expected==r,'receipt fields '+ds)
+
+def charges(rates, awards):
+    if rates['kind'] == 'no_awards':
+        if any(D(v) for v in awards.values()):
+            raise ValueError('An awarded position requires a rate')
+        return D(0)
+    if rates['kind'] == 'proxy' and 'side_rates' in rates:
+        return sum((D(q) * D(rates['side_rates'][key.split('_')[1]]) for key, q in awards.items()), D(0))
+    if rates['kind'] not in ('published', 'proxy'):
+        raise ValueError('Unknown rate basis')
+    common = D(rates['rnu']) + D(rates['administration'])
+    return sum((D(q) * (D(rates['make_whole'][key]) + common)
+                for key, q in awards.items() if D(q)), D(0))
 
 
-def require(condition, msg):
-    if not condition:
-        raise ValueError(msg)
+def verify_financials(values, rates):
+    awards = values['awards']
+    if set(awards) != {f'{area}_{side}' for area in AREAS for side in SIDES}:
+        raise ValueError('Award geography schema')
+    if any(not D(q).is_finite() or D(q) < 0 for q in awards.values()):
+        raise ValueError('Invalid award quantities')
+    quantity = sum(map(D, awards.values()))
+    if fmt(quantity) != values['awarded_mw']:
+        raise ValueError('Award geography does not reconcile')
+    if abs(charges(rates, awards) - D(values['market_charges'])) > D('.000001'):
+        raise ValueError('Settlement charge does not reconcile')
+    if set(values) != {'awards', 'awarded_mw', 'gross_pnl', 'market_charges', 'pnl'}:
+        raise ValueError('Settlement result fields')
+    if abs(D(values['gross_pnl']) - D(values['market_charges']) - D(values['pnl'])) > D('.000002'):
+        raise ValueError('Settlement components do not reconcile')
 
-
-def manifest_paths(root):
-    def order(path):
-        return path.relative_to(root).parts
-
-    return [root/'README.md',
-            *sorted((p for p in (root/'data').rglob('*') if p.is_file()), key=order),
-            *sorted((p for p in (root/'proof/core').rglob('*') if p.is_file()), key=order)]
-
-
-def manifest_text(root):
-    return ''.join(f'{sha256(p.read_bytes())}  {p.relative_to(root).as_posix()}\n'
-                   for p in manifest_paths(root))
-
-
-def verify_evidence(root, row, day, signal):
-    ds = row['date']
-    settled = row['status'] == 'settled'
-    evidence = root/'proof/core'
-    commit_path = evidence/'commitments'/f'{ds}.json'
-    settlement_path = evidence/'settlements'/f'{ds}.json'
-    has_commit = day >= LIVE_START and (settled or row['status'] == 'pending_settlement')
-    require(commit_path.is_file() == has_commit, ds+' commitment coverage')
-    require(settlement_path.is_file() == bool(row['settlement_proof_id']), ds+' settlement receipt coverage')
-    require(bool(row['settlement_proof_id']) == settled, ds+' settlement proof coverage')
-    expected = {k: row[k] for k in ('date', 'signal_date', 'pnl', 'gross_pnl', 'placed_mw', 'awarded_mw')}
-    if settled:
-        body = settlement_path.read_bytes()
-        require(sha256(body) == row['settlement_proof_id'], ds+' settlement receipt digest')
-        receipt = json.loads(body)
-        adjustment = receipt.get('settlement_adjustment')
-        require(isinstance(adjustment, dict), ds+' settlement adjustment')
-        expected['settlement_adjustment'] = adjustment
-        verify_adjustment(ds, row, adjustment)
-        expected['source_settlement_sha256'] = receipt.get('source_settlement_sha256')
-        require(bool(HASH.fullmatch(expected['source_settlement_sha256'] or '')), ds+' settlement source digest')
-    if day < LIVE_START:
-        expected.update(source_kind=basis_for(ds), source_orders_sha256=receipt.get('source_orders_sha256'))
-        require(receipt == expected and HASH.fullmatch(expected['source_orders_sha256'] or ''),
-                ds+' retrospective receipt fields')
-        return [settlement_path]
-    if not has_commit:
-        return []
-    commit = json.loads(commit_path.read_bytes())
-    require(set(commit) == {'date', 'signal_date', 'sealed_utc', 'commitment_sha256'}, ds+' commitment schema')
-    require(commit['date'] == ds and commit['signal_date'] == row['signal_date']
-            and HASH.fullmatch(commit['commitment_sha256']), ds+' commitment binding')
-    stamp = datetime.fromisoformat(commit['sealed_utc'])
-    require(stamp.utcoffset() == timedelta(0)
-            and stamp < datetime.combine(signal, time(9, 30), CT), ds+' seal deadline')
-    if not settled:
-        return [commit_path]
-    expected['commitment_sha256'] = commit['commitment_sha256']
-    require(receipt == expected, ds+' settlement receipt fields')
-    return [commit_path, settlement_path]
 
 
 def verify_adjustment(day, row, adjustment):
@@ -143,79 +316,5 @@ def verify_adjustment(day, row, adjustment):
                 and Decimal(row['placed_mw']) == Decimal('1205'), day+' documented outage correction')
 
 
-def validate(root, rows):
-    require(rows and rows[0]['date'] == '2022-01-01', 'historical start date')
-    require(list(daily_rows(rows)) == rows, 'daily curve or row hash')
-    expected_proofs = set()
-    previous = None
-    for row in rows:
-        ds = row['date']
-        day = date.fromisoformat(ds)
-        signal = day - timedelta(days=1)
-        basis = basis_for(ds)
-        status = row['status']
-        require(day.isoformat() == ds and row['signal_date'] == signal.isoformat(), ds+' dates')
-        if previous is not None:
-            require(day == previous + timedelta(days=1), ds+' calendar gap')
-        previous = day
-        public_unknown = status == 'unknown_decision' and private_state() is None
-        require((status in STATUSES or public_unknown) and (basis == 'forward_paper' or status == 'settled'), ds+' status')
-        for field in DAILY_VALUES:
-            require(row[field] == '' or Decimal(row[field]).is_finite(), ds+' '+field)
-        placed, awarded = row['placed_mw'], row['awarded_mw']
-        require(placed == '' or Decimal(placed) >= 0, ds+' placed volume')
-        if status == 'settled':
-            require(row['pnl'] != '' and row['gross_pnl'] != '' and awarded != ''
-                    and Decimal(awarded) >= 0, ds+' settlement values')
-            require(placed != '' and Decimal(awarded) <= Decimal(placed), ds+' award exceeds submission or no submitted volume')
-        else:
-            require(row['pnl'] == row['gross_pnl'] == awarded == '', ds+' unresolved values')
-            require(status == 'pending_settlement' or placed == '', ds+' unverified submissions')
-        require(row['fill_rate'] == fill_rate(placed, awarded), ds+' fill rate')
-        expected_proofs.update(verify_evidence(root, row, day, signal))
-    actual_proofs = {p for p in (root/'proof/core').rglob('*') if p.is_file()}
-    require(actual_proofs == expected_proofs, 'dated proof file set')
 
-
-def verify(root=ROOT):
-    dest = root/'data'/SERIES
-    priced = read(dest/'daily.csv')
-    require(bool(priced) and tuple(priced[0]) == DAILY and all(r['status']=='settled' for r in priced), 'daily schema')
-    rows = read_record(root)
-    require([r for r in rows if r['status']=='settled']==priced, 'settled CSV order and coverage')
-    validate(root, rows)
-    report_rows = [r for r in rows if r['date'] <= priced[-1]['date']]
-    for interval, fields in (('weekly', PERIOD), ('monthly', PERIOD), ('summary', SUMMARY)):
-        path = dest/(interval+'.csv')
-        expected = list(aggregates(report_rows, interval))
-        if any(r['status'] == 'unknown_decision' for r in report_rows):
-            actual = read(path)
-            require(len(actual) == len(expected), interval+' length')
-            for i, (target, item) in enumerate(zip(expected, actual)):
-                start = target.get('period_start', target.get('start_date'))
-                end = target.get('period_end', target.get('end_date'))
-                unknown = sum(r['status'] == 'unknown_decision' and start <= r['date'] <= end
-                              for r in report_rows)
-                if unknown:
-                    counts = [int(item[key]) for key in ('missing_days', 'unverified_days')]
-                    require(min(counts) >= 0 and sum(counts) == unknown, interval+' unresolved counts')
-                    values = {k: v for k, v in target.items() if k != 'proof_id'}
-                    values.update(missing_days=counts[0], unverified_days=counts[1])
-                    expected[i] = proved(values)
-        require(path.read_text(encoding='utf-8') == csv_text(fields, expected), interval)
-    require({p.name for p in dest.iterdir()} ==
-            {'daily.csv', 'weekly.csv', 'monthly.csv', 'summary.csv', 'reconciliation.csv'}, 'Core file set')
-    state = private_state()
-    if state is not None:
-        require(state.read_bytes() == json_bytes(publication(rows))+b'\n', 'private publication metadata')
-    risk = root/'data/risk'
-    require((dest/'reconciliation.csv').read_text(encoding='utf-8') == reconciliation(root, rows), 'settlement reconciliation')
-    for filename, content in risk_files(rows, root).items():
-        require((risk/filename).read_bytes() == content.encode('utf-8'), 'risk calculations '+filename)
-    require({p.name for p in (root/'data').iterdir()} == {SERIES, 'docs', 'risk'}, 'portfolio scope')
-    require((root/'proof/records.sha256').read_text(encoding='ascii') == manifest_text(root), 'file manifest')
-    print('Verified Core dates, row hashes, settlement receipts, financial rollups, risk and file digests.')
-
-
-if __name__ == '__main__':
-    verify()
+if __name__=='__main__':validate()

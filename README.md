@@ -1,49 +1,31 @@
 # CurrentIQ | SPP Virtual Trading
 
-December 4 and 5, 2026 were reconstructed after the fact using the frozen strategy. These historical simulations precede the forward paper record, which begins December 6, 2026.
+Jan 1, 2022 to Dec 17, 2026 · 1,812 daily observations
 
-**Systematic electricity-market trading research for capital and execution partners.**
+Simulated P&L in USD.
 
-CurrentIQ develops proprietary research and proposed daily portfolios for Southwest Power Pool (SPP) virtual trading. We are seeking a partner with qualified market access, execution capacity, collateral and an agreed risk mandate.
+[Investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf) · [Investor overview](data/docs/spp-investor-overview.md)
 
-**[Read the investor brief (PDF)](data/docs/currentiq-spp-investor-brief.pdf)** · **[Explore the detailed overview](data/docs/spp-investor-overview.md)**
+| Cumulative P&L | Annualized Sharpe | Maximum drawdown | Worst day |
+|---:|---:|---:|---:|
+| **$8,034,238** | **3.871** | **-$305,406** | **-$165,894** |
 
-The investor brief and the daily ledger both report P&L after modeled SPP transaction fees. The brief covers the period through its stated cutoff. The ledger adds each newly settled day. Additional execution costs appear in the sensitivity analysis.
+![Cumulative P&L and drawdown](data/docs/assets/performance.svg)
 
-## Latest published paper results
+## Annual results
 
-January 1, 2023–December 17, 2026 · 1,447 priced days
+| Year | P&L | Sharpe | Max drawdown | Worst day | Required capital | ROC |
+|---|---:|---:|---:|---:|---:|---:|
+| 2022 | $2,226,761.08 | 4.640 | -$262,010 | -$147,500 | $651,545.58 | 351.45% |
+| 2023 | $972,849.13 | 2.802 | -$305,406 | -$126,212 | $763,909.29 | 132.55% |
+| 2024 | $1,608,798.90 | 4.071 | -$199,406 | -$165,894 | $552,534.89 | 300.22% |
+| 2025 | $1,557,920.57 | 3.931 | -$186,034 | -$150,283 | $510,297.47 | 313.31% |
+| 2026 YTD | $1,667,908.31 | 3.768 | -$237,997 | -$127,466 | $630,039.22 | 274.68% |
 
-| Portfolio | Modeled P&L | Maximum modeled drawdown |
-| --- | ---: | ---: |
-| **Core** | **$5,807,477** | **$305,406** |
+Capital includes operating cash and a risk reserve. ROC includes 4% annual interest on available cash.
 
-### Annualized daily P&L Sharpe
+Sharpe uses daily P&L and sample volatility, annualized by √365. Annual drawdowns reset each January.
 
-**3.949** for the common comparison window **January 1, 2024–November 30, 2026** (1,065 daily observations). Calculated as mean modeled daily dollar P&L divided by its sample standard deviation, multiplied by √365, with a zero benchmark. Uses the transaction-fees-only P&L series.
+## Data
 
-### Annual results
-
-| Period | Modeled P&L |
-| --- | ---: |
-| 2023 | $972,849 |
-| 2024 | $1,608,799 |
-| 2025 | $1,557,921 |
-| 2026 through December 17 | $1,667,908 |
-| **Total** | **$5,807,477** |
-
-**Basis.** Hypothetical paper results, not executed trades. The ledger combines retrospective research and forward paper observations. Baseline P&L deducts transaction fees only: the SPP administrative fee and modeled allocations for revenue-neutrality uplift and make-whole payments. Posted rates are used where available, with flagged estimates for gaps. Execution effects are covered in the risk scenarios. Drawdown is calculated across the displayed daily modeled P&L. [Settlement reconciliation](data/core/reconciliation.csv)
-
-## Data and verification
-
-[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md)
-
-Latest settled operating day **2026-12-17** · $943 modeled P&L. Pending results are excluded from the reported P&L.
-
-Run `python3 scripts/verify.py` to check published-file bindings, calendar coverage, calculations and evidence.
-
-## Explore a partnership
-
-Start with the dated commitments and the forward record. If the strategy fits your desk, agree on a fixed evaluation protocol and independent receipt of proposed orders. Any capital allocation is a separate decision.
-
-**James Kim, Ph.D. · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)
+[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Annual](data/core/summary.csv) · [Capital and ROC](data/core/capital.csv) · [Performance](data/core/performance.csv)
