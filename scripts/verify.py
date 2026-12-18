@@ -56,15 +56,15 @@ def window(a,g):
 def rollups(daily,spp):
     for name in ['weekly','monthly','summary']:
         for a,g in zip(rows(name),groups(daily,name),strict=True):
+            require('status' not in a and 'classification' not in a,'aggregate schema')
             v,n=window(a,g)
             if spp:
                 settlement_period(a,g,v,n)
                 continue
             require(int(a['reported_days'])==len(v),'priced dates')
             if v:
-                state=('estimated' if n else 'reported') if len(v)==len(g) else ('partial_estimated' if n else 'partial')
-                require(a['status']==state and (num(a['pnl']),num(a['worst_day']),num(a['max_drawdown']))==(sum(v),min(v),drawdown(v)),'aggregate '+name)
-            else:require({a['status']}=={r['status'] for r in g} and not any(a[k] for k in ('pnl','worst_day','max_drawdown')),'empty period')
+                require((num(a['pnl']),num(a['worst_day']),num(a['max_drawdown']))==(sum(v),min(v),drawdown(v)),'aggregate '+name)
+            else:require(len({r['status'] for r in g})==1 and not any(a[k] for k in ('pnl','worst_day','max_drawdown')),'empty period')
 def accounts(detail,annual):
     for a,g in zip(annual,groups(detail,'summary'),strict=True):
         v,n=window(a,g)
@@ -154,14 +154,14 @@ HASH=re.compile('[0-9a-f]{64}')
 AREAS=('east','west')
 SIDES=('inc','dec')
 EXECUTION_SCENARIOS=dict.fromkeys(['congestion_1','congestion_2','congestion_10','congestion_and_area'])
-def basis_for(ds):return 'backtest' if ds<'2026-11-01' else 'historical_replay' if ds<'2026-12-06' else 'forward_paper'
+def basis_for(ds):return 'backtest' if ds<'2026-11-01' else 'historical_replay' if ds<'2026-12-06' else None
 def fmt(n,places=6):return format(n.quantize(D(1).scaleb(-places),rounding=ROUND_HALF_UP),'f')
 def proof_id(a):return sha(json.dumps({k:v for k,v in a.items() if k!='proof_id'},sort_keys=True,separators=(',',':')).encode())
 def quantity(a,placed,award):
     require(0<=award<=placed and num(a['placed_mw'])==placed and num(a['awarded_mw'])==award and a['fill_rate']==fmt(award/placed if placed else D(0),8),'quantities')
 def settlement_period(a,g,v,n):
     require(len(g)==len(v) and proof_id(a)==a['proof_id'],'rollup proof')
-    require(int(a['estimated_days'])==n and int(a['settled_days'])==len(g)-n and a['status']==('estimated' if n else 'settled'),'rate status')
+    require(int(a['estimated_days'])==n and int(a['settled_days'])==len(g)-n,'rate counts')
     require(all(int(a[k])==0 for k in ['pending_days','missing_days','unverified_days','out_of_record_days']),'settlement coverage')
     quantity(a,sum(num(r['placed_mw']) for r in g),sum(num(r['awarded_mw']) for r in g))
     require(a.get('pnl',a.get('total_pnl'))==fmt(sum(v),2) and a['mean_day_pnl']==fmt(sum(v)/len(v)) and a['worst_day_pnl']==fmt(min(v),2),'settlement totals')
