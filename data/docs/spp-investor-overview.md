@@ -1,6 +1,6 @@
 # CurrentIQ | SPP Virtual Trading
 
-Jan 1, 2022 to Dec 21, 2026 · 1,816 daily observations
+Jan 1, 2022 to Dec 22, 2026 · 1,817 daily observations
 
 Simulated P&L in USD.
 
@@ -8,7 +8,7 @@ Simulated P&L in USD.
 
 | Cumulative P&L | Annualized Sharpe | Maximum drawdown | Worst day |
 |---:|---:|---:|---:|
-| **$8,037,881** | **3.868** | **-$305,406** | **-$165,894** |
+| **$8,027,059** | **3.861** | **-$305,406** | **-$165,894** |
 
 ![Cumulative P&L and drawdown](assets/performance.svg)
 
@@ -20,7 +20,7 @@ Simulated P&L in USD.
 | 2023 | $972,849.13 | 2.802 | -$305,406 | -$126,212 | $763,909.29 | 132.55% |
 | 2024 | $1,608,798.90 | 4.071 | -$199,406 | -$165,894 | $552,534.89 | 300.22% |
 | 2025 | $1,557,920.57 | 3.931 | -$186,034 | -$150,283 | $510,297.47 | 313.31% |
-| 2026 YTD | $1,671,551.33 | 3.753 | -$237,997 | -$127,466 | $630,039.22 | 275.41% |
+| 2026 YTD | $1,660,729.72 | 3.721 | -$237,997 | -$127,466 | $630,039.22 | 273.73% |
 
 Capital includes operating cash and a risk reserve. ROC includes 4% annual interest on available cash.
 
