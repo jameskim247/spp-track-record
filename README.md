@@ -2,7 +2,7 @@
 
 These strategies trade differences between day-ahead and real-time prices in the Southwest Power Pool.
 
-**Simulated results · January 1, 2023 – November 30, 2026 · 1,430 days**  
+**Simulated results · January 1, 2023 – December 15, 2026 · 1,445 days**  
 After modeled price impact and settlement charges. The strategies were developed and ranked with knowledge of this history.
 
 [One-page brief](investor-brief.pdf) · [Daily records and CSV guide](data/README.md) · [Methodology](methodology.md) · [All markets](https://github.com/jameskim247/currentiq-power-trading)
@@ -11,29 +11,27 @@ After modeled price impact and settlement charges. The strategies were developed
 
 | Choice | P&L / year | Sharpe | ROC | Max drawdown | Worst day | Positive months |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **[Long + Short](data/portfolios/long-short/daily.csv)** | $3.75M | 5.18 | 91.4% | -8.1% | -$261K | 40 / 47 |
-| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.75M | 5.68 | 71.8% | -12.3% | -$264K | 41 / 47 |
-| [Short](data/strategies/short/daily.csv) | $2.36M | 3.72 | 88.6% | -11.8% | -$261K | 42 / 47 |
-| [Long](data/strategies/long/daily.csv) | $1.42M | 3.98 | 44.1% | -12.4% | -$84K | 39 / 47 |
-| [Balanced](data/strategies/balanced/daily.csv) | $1.13M | 4.06 | 39.8% | -16.2% | -$169K | 37 / 47 |
+| **[Long + Short](data/portfolios/long-short/daily.csv)** | $3.68M | 5.08 | 89.7% | -8.1% | -$261K | 40 / 48 |
+| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.67M | 5.58 | 70.6% | -12.3% | -$264K | 41 / 48 |
+| [Short](data/strategies/short/daily.csv) | $2.30M | 3.63 | 86.5% | -11.8% | -$261K | 42 / 48 |
+| [Long](data/strategies/long/daily.csv) | $1.40M | 3.96 | 43.6% | -12.4% | -$84K | 39 / 48 |
+| [Balanced](data/strategies/balanced/daily.csv) | $1.12M | 4.05 | 39.6% | -16.2% | -$169K | 38 / 48 |
 
-P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured against modeled funding. The first two rows lead the full-period ranking.
-
-A separate preliminary replay estimates a **$139,000 loss** for SPP Short on December 1–15. The amount awaits order and settlement verification and is excluded from these results.
+P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured against modeled funding. The first two rows led the ranking at the original selection date.
 
 ![Cumulative simulated trading P&L and drawdown for Long + Short and All three](assets/performance.png)
 
 ## Trading P&L by year
 
-| Choice | 2023 | 2024 | 2025 | 2026 to Nov 30 | Total |
+| Choice | 2023 | 2024 | 2025 | 2026 to Dec 15 | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Long + Short | $3,231,966 | $3,696,283 | $3,840,686 | $3,939,944 | $14,708,879 |
-| All three | $4,474,479 | $4,596,097 | $5,031,185 | $4,491,424 | $18,593,185 |
-| Short | $1,101,870 | $2,556,365 | $2,837,641 | $2,746,796 | $9,242,671 |
-| Long | $2,149,545 | $1,156,501 | $1,035,878 | $1,214,884 | $5,556,809 |
-| Balanced | $1,319,056 | $1,057,474 | $1,423,313 | $614,769 | $4,414,612 |
+| Long + Short | $3,231,966 | $3,696,283 | $3,840,686 | $3,810,775 | $14,579,711 |
+| All three | $4,474,479 | $4,596,097 | $5,031,185 | $4,373,227 | $18,474,988 |
+| Short | $1,101,870 | $2,556,365 | $2,837,641 | $2,623,663 | $9,119,539 |
+| Long | $2,149,545 | $1,156,501 | $1,035,878 | $1,209,197 | $5,551,122 |
+| Balanced | $1,319,056 | $1,057,474 | $1,423,313 | $629,312 | $4,429,154 |
 
-Dollar results cover only the dates shown. Individual years are not annualized. SPP market data inform system depth. Local response uses estimates derived from MISO.
+Dollar results cover only the dates shown. Individual years are not annualized.
 
 ## Daily P&L correlation
 
