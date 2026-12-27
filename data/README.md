@@ -29,8 +29,8 @@ Start with **performance.csv** to compare the alternatives, then open **annual.c
 One row per operating date. The two running measures continue across calendar years.
 
 ```csv
-date,pnl,cumulative_pnl,drawdown
-2026-12-15,25848.284683,14579710.567239,-229435.222761
+date,pnl,cumulative_pnl,drawdown,decision_id
+2026-12-15,25848.284683,14579710.567239,-229435.222761,
 ```
 
 | Column | Meaning |
@@ -39,6 +39,7 @@ date,pnl,cumulative_pnl,drawdown
 | `pnl` | Net trading profit or loss for the day. |
 | `cumulative_pnl` | Sum of daily P&L from the first day through this date, starting at zero. |
 | `drawdown` | Cumulative P&L minus its highest value so far, including the zero starting point. Zero means a recovered or new high. |
+| `decision_id` | SHA-256 commitment to the decision. Blank when pre-cutoff evidence is unavailable. |
 
 [Market inputs, coverage and estimation limits](../methodology.md#market-inputs-and-coverage)
 
@@ -133,3 +134,11 @@ full,2023-01-01,2026-12-15,355.0427,-8.1377,-6.3593
 Each alternative uses one fixed full-history funding denominator for all rows. For Long + Short, the cumulative trading ROC was **355.04%** across 1445 days. Multiplying that percentage by 365 and dividing by 1445 gives the **89.68% annualized trading ROC** in `performance.csv`. Neither figure estimates what a smaller pilot would earn.
 
 [Return to overview](../README.md)
+
+## Decision verification
+
+Match the operating date, strategy or portfolio name and decision ID to [commitments.csv](../commitments.csv). Check the first commit containing that entry in the [file history](https://github.com/jameskim247/spp-track-record/commits/main/commitments.csv). Each portfolio has its own ID covering all its components.
+
+A filled ID requires confirmation from GitHub before 09:30 Central time on the preceding day and a matching order receipt at settlement. A blank ID means the row has no such proof. Older results are left blank. Price and fee corrections retain the original ID when the decision is unchanged.
+
+The ID is the SHA-256 digest of a private, randomly salted record. An authorized reviewer can recalculate it from the original files and the salt. Public records reveal no orders. Git timestamps alone cannot establish the time of submission to a market. These are simulations.
