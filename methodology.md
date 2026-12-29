@@ -12,9 +12,9 @@ A cleared demand bid buys at the day-ahead price and sells at the real-time pric
 - **Long** — Focuses on buying day-ahead where real-time prices are expected to be higher.
 - **Short** — Focuses on selling day-ahead where real-time prices are expected to be lower.
 
-The joint simulation uses the archived SPP auctions and daily charge schedule. System depth comes from disclosed bids. The model borrows the response between locations from MISO because the bid information used here lacks location names. SPP market data inform system depth. Local response uses estimates derived from MISO. We could not verify every input publication time. Earlier simulations could award both purchases and sales at the same location and hour.
+The joint simulation uses the archived SPP auctions and daily charge schedule. System depth comes from disclosed bids. The model borrows the response between locations from MISO because the bid information used here lacks location names. SPP market data inform system depth. Local response uses estimates derived from MISO. We could not verify every input publication time.
 
-**Order handling from December 30, 2026.** For each delivery hour, the model sets a price limit on every order and nets opposing bids and offers at the same location within each account before clearing. The decision ID links the source orders and the resulting price curves. Some earlier orders were modeled as price takers without explicit limits. Earlier results and IDs are unchanged. A host should confirm filing eligibility and review exposure after partial awards.
+**Order handling.** Each account sets price limits and nets opposing orders at the same location and hour before clearing. The [revision register](data/revisions.csv) pairs the [original decisions](https://github.com/jameskim247/spp-track-record/tree/bc715ad08d25ccce16ef5939a735d7cbb1520bb9/data) with revised execution IDs, including the starting account. Decision IDs identify the source orders. They do not date the revised calculation.
 
 At full size, Long + Short kept **59%** of modeled gross P&L from January 2023 through November 2026, after SPP charges (32%) and estimated price impact (9%).
 
@@ -26,11 +26,11 @@ For the reference size, operating funding is the greater of a $1M planning floor
 
 | Choice | Operating | Reserve | Funding | Adverse P&L / year | Adverse Sharpe | Adverse ROC |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Long + Short | $3,438,127 | $668,340 | $4,106,467 | $2,141,412 | 3.45 | 48.81% |
-| All three | $4,986,976 | $1,623,700 | $6,610,675 | $2,712,984 | 3.78 | 36.79% |
-| Short | $2,036,797 | $626,431 | $2,663,227 | $1,196,032 | 2.17 | 42.59% |
-| Long | $2,418,075 | $798,691 | $3,216,765 | $833,825 | 2.84 | 24.29% |
-| Balanced | $1,909,755 | $918,684 | $2,828,439 | $652,365 | 2.67 | 21.36% |
+| Long + Short | $3,432,154 | $669,354 | $4,101,508 | $2,145,524 | 3.46 | 49.16% |
+| All three | $4,926,382 | $1,616,672 | $6,543,055 | $2,719,452 | 3.79 | 37.30% |
+| Short | $2,032,692 | $626,431 | $2,659,123 | $1,200,996 | 2.18 | 43.14% |
+| Long | $2,416,191 | $797,519 | $3,213,710 | $833,198 | 2.84 | 24.33% |
+| Balanced | $1,904,102 | $915,078 | $2,819,179 | $650,361 | 2.66 | 21.36% |
 
 Annualized trading ROC equals average daily trading P&L times 365 divided by modeled funding. Calendar returns use each period’s actual P&L over that same fixed denominator. Figures exclude interest, financing, business overhead, taxes, management fees and partner compensation. The adverse sensitivity uses a funding denominator at least as large as the reference case.
 
