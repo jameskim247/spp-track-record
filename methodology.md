@@ -12,7 +12,9 @@ A cleared demand bid buys at the day-ahead price and sells at the real-time pric
 - **Long** — Focuses on buying day-ahead where real-time prices are expected to be higher.
 - **Short** — Focuses on selling day-ahead where real-time prices are expected to be lower.
 
-The joint simulation uses the archived SPP auctions and daily charge schedule. System depth comes from disclosed bids. The model borrows the response between locations from MISO because the bid information used here lacks location names. SPP market data inform system depth. Local response uses estimates derived from MISO. We could not verify every input publication time. Separate strategy curves are cleared together. Some opposite positions coincide at a location and hour. A host would need to verify filing eligibility and permissible netting before use.
+The joint simulation uses the archived SPP auctions and daily charge schedule. System depth comes from disclosed bids. The model borrows the response between locations from MISO because the bid information used here lacks location names. SPP market data inform system depth. Local response uses estimates derived from MISO. We could not verify every input publication time. Earlier simulations could award both purchases and sales at the same location and hour.
+
+**Order handling from December 30, 2026.** For each delivery hour, the model sets a price limit on every order and nets opposing bids and offers at the same location within each account before clearing. The decision ID links the source orders and the resulting price curves. Some earlier orders were modeled as price takers without explicit limits. Earlier results and IDs are unchanged. A host should confirm filing eligibility and review exposure after partial awards.
 
 Price impact is the modeled change in clearing price caused by the submitted orders. A portfolio is evaluated as one account, including interacting orders and common charges. Its results cannot be reproduced by adding the component returns. Historical market data cannot establish actual incremental fills, participant-specific credit terms or final invoices.
 
