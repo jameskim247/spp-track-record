@@ -14,8 +14,6 @@ A cleared demand bid buys at the day-ahead price and sells at the real-time pric
 
 The joint simulation uses the archived SPP auctions and daily charge schedule. System depth comes from disclosed bids. The model borrows the response between locations from MISO because the bid information used here lacks location names. SPP market data inform system depth. Local response uses estimates derived from MISO. We could not verify every input publication time.
 
-**Order handling.** Each account sets price limits and nets opposing orders at the same location and hour before clearing. The [revision register](data/revisions.csv) pairs the [original decisions](https://github.com/jameskim247/spp-track-record/tree/bc715ad08d25ccce16ef5939a735d7cbb1520bb9/data) with revised execution IDs, including the starting account. Decision IDs identify the source orders. They do not date the revised calculation.
-
 At full size, Long + Short kept **59%** of modeled gross P&L from January 2023 through November 2026, after SPP charges (32%) and estimated price impact (9%).
 
 Price impact is the modeled change in clearing price caused by the submitted orders. A portfolio is evaluated as one account, including interacting orders and common charges. Its results cannot be reproduced by adding the component returns. Historical market data cannot establish actual incremental fills, participant-specific credit terms or final invoices.
