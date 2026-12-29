@@ -16,6 +16,8 @@ The joint simulation uses the archived SPP auctions and daily charge schedule. S
 
 **Order handling from December 30, 2026.** For each delivery hour, the model sets a price limit on every order and nets opposing bids and offers at the same location within each account before clearing. The decision ID links the source orders and the resulting price curves. Some earlier orders were modeled as price takers without explicit limits. Earlier results and IDs are unchanged. A host should confirm filing eligibility and review exposure after partial awards.
 
+At full size, Long + Short kept **59%** of modeled gross P&L from January 2023 through November 2026, after SPP charges (32%) and estimated price impact (9%).
+
 Price impact is the modeled change in clearing price caused by the submitted orders. A portfolio is evaluated as one account, including interacting orders and common charges. Its results cannot be reproduced by adding the component returns. Historical market data cannot establish actual incremental fills, participant-specific credit terms or final invoices.
 
 ## Capital and return
