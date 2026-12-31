@@ -2,7 +2,7 @@
 
 These strategies trade differences between day-ahead and real-time prices in the Southwest Power Pool.
 
-**Simulated results · January 1, 2023 – December 29, 2026 · 1,459 days**  
+**Simulated results · January 1, 2023 – December 30, 2026 · 1,460 days**  
 After modeled price impact and settlement charges. The strategies were developed and ranked with knowledge of this history.
 
 [One-page brief](investor-brief.pdf) · [Daily records and CSV guide](data/README.md) · [Methodology](methodology.md) · [All markets](https://github.com/jameskim247/currentiq-power-trading)
@@ -11,11 +11,11 @@ After modeled price impact and settlement charges. The strategies were developed
 
 | Choice | P&L / year | Sharpe | ROC | Max drawdown | Worst day | Positive months |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **[Long + Short](data/portfolios/long-short/daily.csv)** | $3.65M | 5.05 | 88.9% | -8.2% | -$261K | 40 / 48 |
-| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.64M | 5.58 | 71.0% | -12.4% | -$264K | 41 / 48 |
-| [Short](data/strategies/short/daily.csv) | $2.27M | 3.59 | 85.5% | -11.8% | -$261K | 42 / 48 |
+| **[Long + Short](data/portfolios/long-short/daily.csv)** | $3.63M | 5.03 | 88.5% | -8.2% | -$261K | 40 / 48 |
+| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.63M | 5.57 | 70.8% | -12.4% | -$264K | 41 / 48 |
+| [Short](data/strategies/short/daily.csv) | $2.26M | 3.57 | 84.3% | -12.1% | -$261K | 42 / 48 |
 | [Long](data/strategies/long/daily.csv) | $1.39M | 3.95 | 43.4% | -12.4% | -$84K | 40 / 48 |
-| [Balanced](data/strategies/balanced/daily.csv) | $1.13M | 4.10 | 40.0% | -16.2% | -$169K | 38 / 48 |
+| [Balanced](data/strategies/balanced/daily.csv) | $1.13M | 4.12 | 40.2% | -16.2% | -$169K | 38 / 48 |
 
 P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured against modeled funding. The first two rows led the ranking at the original selection date.
 
@@ -23,13 +23,13 @@ P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured aga
 
 ## Trading P&L by year
 
-| Choice | 2023 | 2024 | 2025 | 2026 to Dec 29 | Total |
+| Choice | 2023 | 2024 | 2025 | 2026 to Dec 30 | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Long + Short | $3,230,130 | $3,699,700 | $3,847,849 | $3,795,258 | $14,572,938 |
-| All three | $4,472,167 | $4,605,442 | $5,038,696 | $4,448,950 | $18,565,255 |
-| Short | $1,099,254 | $2,561,627 | $2,842,954 | $2,584,845 | $9,088,680 |
-| Long | $2,149,738 | $1,154,872 | $1,034,605 | $1,233,111 | $5,572,326 |
-| Balanced | $1,319,214 | $1,054,318 | $1,415,489 | $718,738 | $4,507,759 |
+| Long + Short | $3,230,130 | $3,699,700 | $3,847,849 | $3,746,486 | $14,524,166 |
+| All three | $4,472,167 | $4,605,442 | $5,038,696 | $4,421,585 | $18,537,890 |
+| Short | $1,099,254 | $2,561,627 | $2,842,954 | $2,530,585 | $9,034,420 |
+| Long | $2,149,738 | $1,154,872 | $1,034,605 | $1,238,609 | $5,577,824 |
+| Balanced | $1,319,214 | $1,054,318 | $1,415,489 | $741,239 | $4,530,260 |
 
 Dollar results cover only the dates shown. Individual years are not annualized.
 
