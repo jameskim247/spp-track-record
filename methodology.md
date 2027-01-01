@@ -24,11 +24,11 @@ For the reference size, operating funding is the greater of a $1M planning floor
 
 | Choice | Operating | Reserve | Funding | Adverse P&L / year | Adverse Sharpe | Adverse ROC |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Long + Short | $3,432,154 | $669,354 | $4,101,508 | $2,120,088 | 3.41 | 48.58% |
-| All three | $4,926,382 | $1,616,672 | $6,543,055 | $2,699,778 | 3.77 | 37.03% |
-| Short | $2,032,692 | $636,374 | $2,669,067 | $1,175,973 | 2.13 | 41.44% |
-| Long | $2,416,191 | $797,519 | $3,213,710 | $832,710 | 2.84 | 24.32% |
-| Balanced | $1,904,102 | $915,078 | $2,819,179 | $654,954 | 2.68 | 21.51% |
+| Long + Short | $3,432,154 | $669,354 | $4,101,508 | $2,120,008 | 3.41 | 48.58% |
+| All three | $4,926,382 | $1,616,672 | $6,543,055 | $2,698,253 | 3.77 | 37.01% |
+| Short | $2,032,692 | $626,431 | $2,659,123 | $1,177,388 | 2.13 | 41.65% |
+| Long | $2,416,191 | $797,519 | $3,213,710 | $831,120 | 2.84 | 24.27% |
+| Balanced | $1,904,102 | $915,078 | $2,819,179 | $653,544 | 2.68 | 21.46% |
 
 Annualized trading ROC equals average daily trading P&L times 365 divided by modeled funding. Calendar returns use each period’s actual P&L over that same fixed denominator. Figures exclude interest, financing, business overhead, taxes, management fees and partner compensation. The adverse sensitivity uses a funding denominator at least as large as the reference case.
 

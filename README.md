@@ -12,10 +12,10 @@ After modeled price impact and settlement charges. The strategies were developed
 | Choice | P&L / year | Sharpe | ROC | Max drawdown | Worst day | Positive months |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **[Long + Short](data/portfolios/long-short/daily.csv)** | $3.63M | 5.03 | 88.6% | -8.2% | -$261K | 40 / 48 |
-| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.64M | 5.57 | 70.9% | -12.4% | -$264K | 41 / 48 |
-| [Short](data/strategies/short/daily.csv) | $2.26M | 3.57 | 84.7% | -11.9% | -$261K | 42 / 48 |
-| [Long](data/strategies/long/daily.csv) | $1.39M | 3.95 | 43.4% | -12.4% | -$84K | 40 / 48 |
-| [Balanced](data/strategies/balanced/daily.csv) | $1.13M | 4.12 | 40.2% | -16.2% | -$169K | 38 / 48 |
+| **[All three](data/portfolios/balanced-long-short/daily.csv)** | $4.63M | 5.57 | 70.8% | -12.4% | -$264K | 41 / 48 |
+| [Short](data/strategies/short/daily.csv) | $2.26M | 3.57 | 85.1% | -11.8% | -$261K | 42 / 48 |
+| [Long](data/strategies/long/daily.csv) | $1.39M | 3.95 | 43.3% | -12.4% | -$84K | 40 / 48 |
+| [Balanced](data/strategies/balanced/daily.csv) | $1.13M | 4.11 | 40.1% | -16.2% | -$169K | 38 / 48 |
 
 P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured against modeled funding. The first two rows led the ranking at the original selection date.
 
@@ -25,11 +25,11 @@ P&L, Sharpe and return on capital (ROC) are annualized. Drawdown is measured aga
 
 | Choice | 2023 | 2024 | 2025 | 2026 to Dec 30 | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Long + Short | $3,230,130 | $3,699,700 | $3,847,849 | $3,751,641 | $14,529,321 |
-| All three | $4,472,167 | $4,605,442 | $5,038,696 | $4,427,579 | $18,543,885 |
-| Short | $1,099,254 | $2,561,627 | $2,842,954 | $2,535,521 | $9,039,356 |
-| Long | $2,149,738 | $1,154,872 | $1,034,605 | $1,238,827 | $5,578,042 |
-| Balanced | $1,319,214 | $1,054,318 | $1,415,489 | $742,082 | $4,531,102 |
+| Long + Short | $3,230,130 | $3,699,700 | $3,847,849 | $3,751,036 | $14,528,716 |
+| All three | $4,472,167 | $4,605,442 | $5,038,696 | $4,419,983 | $18,536,289 |
+| Short | $1,099,254 | $2,561,627 | $2,842,954 | $2,543,028 | $9,046,863 |
+| Long | $2,149,738 | $1,154,872 | $1,034,605 | $1,230,680 | $5,569,894 |
+| Balanced | $1,319,214 | $1,054,318 | $1,415,489 | $734,729 | $4,523,749 |
 
 Dollar results cover only the dates shown. Individual years are not annualized.
 
